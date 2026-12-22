@@ -2,17 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import Icon from "../components/Icon";
+import UploadModal from "../components/UploadModal";
 import { currentWorkspace } from "../data/dashboard";
 import {
   formatSize,
-  workshopItems,
   workshopRepository,
   type ItemType,
   type RepositoryItem,
 } from "../data/workshop";
+import { useWorkshopItems } from "../data/WorkshopItemsContext";
 
-// UI only: New folder, Upload file and the row actions do nothing yet.
-// They will call the files API once it exists.
+// Uploads are simulated and kept in memory. New folder and the row actions do
+// nothing yet. All of them will call the files API once it is wired up.
 
 type Filter = "all" | ItemType;
 
@@ -34,28 +35,30 @@ function iconFor(type: ItemType) {
 }
 
 export default function WorkshopPage() {
+  const { items, addFile } = useWorkshopItems();
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [menu, setMenu] = useState<MenuState>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
   const requestedFolder = searchParams.get("folder");
   const currentFolder =
-    workshopItems.find((item) => item.id === requestedFolder && item.type === "Folder") ?? null;
+    items.find((item) => item.id === requestedFolder && item.type === "Folder") ?? null;
 
   // Folders from the repository root down to the open folder, for the breadcrumb.
   const trail: RepositoryItem[] = [];
   for (let folder = currentFolder; folder; ) {
     trail.unshift(folder);
-    folder = workshopItems.find((item) => item.id === folder!.parentId) ?? null;
+    folder = items.find((item) => item.id === folder!.parentId) ?? null;
   }
 
   const locationName = currentFolder?.name ?? workshopRepository.name;
   const locationLabel = [workshopRepository.name, ...trail.map((folder) => folder.name)].join(" / ");
 
-  const folderItems = workshopItems.filter((item) => item.parentId === (currentFolder?.id ?? null));
+  const folderItems = items.filter((item) => item.parentId === (currentFolder?.id ?? null));
   const fileTypes = Array.from(
-    new Set(workshopItems.filter((item) => item.type !== "Folder").map((item) => item.type))
+    new Set(items.filter((item) => item.type !== "Folder").map((item) => item.type))
   );
   const filters: { value: Filter; label: string }[] = [
     { value: "all", label: "All" },
@@ -80,6 +83,12 @@ export default function WorkshopPage() {
   function clearFilters() {
     setQuery("");
     setFilter("all");
+  }
+
+  function handleUpload(file: File) {
+    addFile(file, currentFolder?.id ?? null);
+    // An active search or filter could hide the new file.
+    clearFilters();
   }
 
   return (
@@ -147,7 +156,7 @@ export default function WorkshopPage() {
               <Icon name="create_new_folder" className="text-[18px]" />
               New folder
             </button>
-            <button type="button" className={buttonPrimary}>
+            <button type="button" onClick={() => setUploadOpen(true)} className={buttonPrimary}>
               <Icon name="upload_file" className="text-[18px]" />
               Upload file
             </button>
@@ -195,7 +204,7 @@ export default function WorkshopPage() {
             title={currentFolder ? "This folder is empty" : "This repository is empty"}
             message={`Upload your first document to start tracking versions in ${locationLabel}.`}
             action={
-              <button type="button" className={buttonPrimary}>
+              <button type="button" onClick={() => setUploadOpen(true)} className={buttonPrimary}>
                 <Icon name="upload_file" className="text-[18px]" />
                 Upload a file
               </button>
@@ -259,6 +268,13 @@ export default function WorkshopPage() {
         <RowMenu menu={menu} onClose={() => setMenu(null)} />
       )}
 
+      {uploadOpen && (
+        <UploadModal
+          locationLabel={locationLabel}
+          onClose={() => setUploadOpen(false)}
+          onUpload={handleUpload}
+        />
+      )}
     </AppLayout>
   );
 }

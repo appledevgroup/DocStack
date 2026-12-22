@@ -8,13 +8,16 @@ import {
   currentUser,
   featuredDocument,
   recentActivity,
-  repositories,
+  getRepositories,
   type Activity,
 } from "../data/dashboard";
+import { useWorkshopItems } from "../data/WorkshopItemsContext";
 
 const TOP_REPOSITORY_COUNT = 3;
 
 export default function HomePage() {
+  const { files } = useWorkshopItems();
+
   return (
     <AppLayout>
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 py-8 md:px-8">
@@ -63,7 +66,7 @@ export default function HomePage() {
             Top repositories
           </h2>
           <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3">
-            {repositories.slice(0, TOP_REPOSITORY_COUNT).map((repo, index) => (
+            {getRepositories(files).slice(0, TOP_REPOSITORY_COUNT).map((repo, index) => (
               <RepositoryCard
                 key={repo.name}
                 name={repo.name}

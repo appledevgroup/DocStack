@@ -1,7 +1,8 @@
 // Mock contents of the Workshop repository until it is wired to the backend.
 import { versions } from "../components/VersionHistory";
 
-export type ItemType = "Folder" | "TXT" | "PDF" | "DOCX" | "PPTX";
+/** "Folder", or a file's extension in capitals, such as "TXT" or "PDF". */
+export type ItemType = string;
 
 export type RepositoryItem = {
   id: string;
@@ -69,8 +70,13 @@ export const workshopItems: RepositoryItem[] = [
   },
 ];
 
-/** Files only (no folders), for search and counts elsewhere. */
+/** The initial files only (no folders). Use useWorkshopItems for the live list. */
 export const files = workshopItems.filter((item) => item.type !== "Folder");
+
+export function fileTypeOf(fileName: string): ItemType {
+  const dot = fileName.lastIndexOf(".");
+  return dot > 0 && dot < fileName.length - 1 ? fileName.slice(dot + 1).toUpperCase() : "FILE";
+}
 
 export function formatSize(bytes?: number): string {
   if (bytes === undefined) return "—";

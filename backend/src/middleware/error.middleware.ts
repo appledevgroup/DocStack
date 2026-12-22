@@ -5,6 +5,14 @@ import type {
 } from "express";
 
 import {
+  RepositoryNotFoundError,
+  NotRepositoryMemberError,
+  FolderPermissionError,
+  ParentFolderNotFoundError,
+} from "../services/folder.service.js";
+
+
+import {
   PasswordHashBusyError,
 } from "../utils/password.js";
 
@@ -24,6 +32,26 @@ export function errorHandler(
 
     res.status(503).json({
       message: "Authentication service is busy. Please try again.",
+    });
+    return;
+  }
+
+  if (
+    error instanceof RepositoryNotFoundError ||
+    error instanceof ParentFolderNotFoundError
+  ) {
+    res.status(404).json({
+      message: error.message,
+    });
+    return;
+  }
+
+  if (
+    error instanceof NotRepositoryMemberError ||
+    error instanceof FolderPermissionError
+  ) {
+    res.status(403).json({
+      message: error.message,
     });
     return;
   }
@@ -49,9 +77,9 @@ export function errorHandler(
   }
 
   console.error(
-    "Unexpected backend error:",
-    error instanceof Error ? error.name : "UnknownError"
-  );
+  "Unexpected backend error:",
+  error instanceof Error ? error.name : "UnknownError"
+);
 
   res.status(500).json({
     message: "Internal server error",

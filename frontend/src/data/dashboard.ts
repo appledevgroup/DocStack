@@ -1,5 +1,5 @@
 // Mock data for the dashboard until it is wired to the backend.
-import { files } from "./workshop";
+import { files, type RepositoryItem } from "./workshop";
 import { versions } from "../components/VersionHistory";
 
 export const currentUser = {
@@ -18,26 +18,32 @@ export type Repository = {
   path?: string;
 };
 
-export const repositories: Repository[] = [
-  { name: "Workshop", fileCount: files.length, path: "/repositories/workshop" },
-  { name: "Club Handbook", fileCount: 8 },
-  { name: "Design Resources", fileCount: 16 },
-  { name: "Meeting Notes", fileCount: 5 },
-];
+export function getRepositories(workshopFiles: RepositoryItem[]): Repository[] {
+  return [
+    { name: "Workshop", fileCount: workshopFiles.length, path: "/repositories/workshop" },
+    { name: "Club Handbook", fileCount: 8 },
+    { name: "Design Resources", fileCount: 16 },
+    { name: "Meeting Notes", fileCount: 5 },
+  ];
+}
 
 export type SearchDocument = {
+  id: string;
   name: string;
   repository: string;
   version: number;
   path?: string;
 };
 
-export const documents: SearchDocument[] = files.map((file) => ({
-  name: file.name,
-  repository: "Workshop",
-  version: file.version ?? 1,
-  path: file.path,
-}));
+export function getDocuments(workshopFiles: RepositoryItem[]): SearchDocument[] {
+  return workshopFiles.map((file) => ({
+    id: file.id,
+    name: file.name,
+    repository: "Workshop",
+    version: file.version ?? 1,
+    path: file.path,
+  }));
+}
 
 const eventProposal = files.find((file) => file.name === "Event Proposal.txt");
 

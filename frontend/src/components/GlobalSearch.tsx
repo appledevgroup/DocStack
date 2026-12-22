@@ -2,13 +2,15 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "./Icon";
 import VersionBadge from "./VersionBadge";
-import { documents, repositories } from "../data/dashboard";
+import { getDocuments, getRepositories } from "../data/dashboard";
+import { useWorkshopItems } from "../data/WorkshopItemsContext";
 
 const resultClass =
   "flex items-center gap-2.5 rounded-lg px-3 py-2 text-body text-on-surface";
 const resultLinkClass = `${resultClass} hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary`;
 
 export default function GlobalSearch({ workspaceName }: { workspaceName: string }) {
+  const { files } = useWorkshopItems();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -28,12 +30,12 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
   }, [open]);
 
   const term = query.trim().toLowerCase();
-  const matchingDocuments = documents.filter(
+  const matchingDocuments = getDocuments(files).filter(
     (doc) =>
       doc.name.toLowerCase().includes(term)
       || doc.repository.toLowerCase().includes(term)
   );
-  const matchingRepositories = repositories.filter((repo) =>
+  const matchingRepositories = getRepositories(files).filter((repo) =>
     repo.name.toLowerCase().includes(term)
   );
   const hasResults = matchingDocuments.length > 0 || matchingRepositories.length > 0;
@@ -109,7 +111,7 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
 
                     return doc.path ? (
                       <Link
-                        key={doc.name}
+                        key={doc.id}
                         to={doc.path}
                         onClick={() => setOpen(false)}
                         className={resultLinkClass}
@@ -117,7 +119,7 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
                         {content}
                       </Link>
                     ) : (
-                      <div key={doc.name} className={resultClass}>
+                      <div key={doc.id} className={resultClass}>
                         {content}
                       </div>
                     );
