@@ -1,15 +1,23 @@
-import { Router, type ErrorRequestHandler } from "express";
+import { Router, type ErrorRequestHandler, type Request, type Response } from "express";
 import multer from "multer";
 import path from "node:path";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth.middleware.js";
-import { createInitialFile, createVersion, getFileForUser, getVersionMetadata, listVersions, readVersionContent, restoreVersion, VersionError } from "./service.js";
+import {
+  createInitialFile, createVersion, deleteFile, getFileForUser, getVersionMetadata,
+  listFiles, listVersions, readCurrentFileContent, readVersionContent, renameFile,
+  restoreVersion, VersionError,
+} from "./service.js";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 4, fieldSize: 4096 } });
 const router = Router();
 router.use(requireAuth);
 const note = z.string().trim().max(1000).optional().transform(value => value || null);
 const initialFields = z.object({ folderId: z.string().min(1).optional(), changeNote: note }).strict();
+const renameFields = z.object({
+  name: z.string().trim().min(1).max(255)
+    .refine(name => name !== "." && name !== ".." && !/[\\/\u0000-\u001f\u007f]/.test(name)),
+}).strict();
 const updateFields = z.object({ baseVersionId: z.string().min(1), changeNote: note }).strict();
 const restoreFields = z.object({ baseVersionId: z.string().min(1), changeNote: note }).strict();
 const mimes: Record<string, string> = { ".txt": "text/plain; charset=utf-8", ".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation" };
@@ -33,7 +41,13 @@ function fields<T>(schema: z.ZodType<T>, body: unknown): T {
   if (!parsed.success) throw new VersionError(400, "INVALID_INPUT", "Invalid request fields");
   return parsed.data;
 }
-function actor(req: import("express").Request): string { if (!req.user) throw new VersionError(401, "UNAUTHENTICATED", "Authentication required"); return req.user.id; }
+function actor(req: Request): string { if (!req.user) throw new VersionError(401, "UNAUTHENTICATED", "Authentication required"); return req.user.id; }
+function sendAttachment(res: Response, fileName: string, mimeType: string, content: Buffer) {
+  res.set("X-Content-Type-Options", "nosniff");
+  res.attachment(fileName);
+  res.type(mimeType);
+  res.send(content);
+}
 
 router.post("/repositories/:repositoryId/files", upload.single("file"), async (req, res) => {
   const details = validateUpload(req.file);
@@ -41,7 +55,23 @@ router.post("/repositories/:repositoryId/files", upload.single("file"), async (r
   const result = await createInitialFile(req.params.repositoryId, actor(req), details.name, input.folderId ?? null, req.file!.buffer, details.mime, input.changeNote);
   res.status(201).json(result);
 });
+router.get("/repositories/:repositoryId/files", async (req, res) => {
+  res.json(await listFiles(req.params.repositoryId, actor(req)));
+});
 router.get("/files/:fileId", async (req, res) => { res.json(await getFileForUser(req.params.fileId, actor(req))); });
+router.patch("/files/:fileId", async (req, res) => {
+  const { name } = fields(renameFields, req.body);
+  res.json(await renameFile(req.params.fileId, actor(req), name));
+});
+router.delete("/files/:fileId", async (req, res) => {
+  await deleteFile(req.params.fileId, actor(req));
+  res.status(204).end();
+});
+router.get("/files/:fileId/download", async (req, res) => {
+  const { fileName, mimeType, content } = await readCurrentFileContent(req.params.fileId, actor(req));
+  res.set("Cache-Control", "private, no-store");
+  sendAttachment(res, fileName, mimeType, content);
+});
 router.post("/files/:fileId/versions", upload.single("file"), async (req, res) => {
   const details = validateUpload(req.file);
   const input = fields(updateFields, req.body);
@@ -51,10 +81,7 @@ router.get("/files/:fileId/versions", async (req, res) => { res.json(await listV
 router.get("/versions/:versionId", async (req, res) => { res.json(await getVersionMetadata(req.params.versionId, actor(req))); });
 router.get("/versions/:versionId/download", async (req, res) => {
   const { metadata, fileName, content } = await readVersionContent(req.params.versionId, actor(req));
-  res.set("X-Content-Type-Options", "nosniff");
-  res.attachment(fileName);
-  res.type(metadata.mimeType);
-  res.send(content);
+  sendAttachment(res, fileName, metadata.mimeType, content);
 });
 router.post("/versions/:versionId/restore", async (req, res) => {
   const input = fields(restoreFields, req.body);
