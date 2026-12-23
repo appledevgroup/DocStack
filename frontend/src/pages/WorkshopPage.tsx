@@ -19,7 +19,14 @@ import { useWorkshopItems } from "../data/WorkshopItemsContext";
 
 type Filter = "all" | ItemType;
 
-type MenuState = { item: RepositoryItem; top: number; left: number; trigger: HTMLButtonElement } | null;
+type MenuState = {
+  item: RepositoryItem;
+  top: number;
+  left: number;
+  trigger: HTMLButtonElement;
+  /** Start on the first action, for menus opened with the keyboard. */
+  focusFirst: boolean;
+} | null;
 
 type DialogState =
   | { kind: "new-folder" }
@@ -277,15 +284,16 @@ export default function WorkshopPage() {
                     key={item.id}
                     item={item}
                     onOpenFolder={openFolder}
-                    onOpenMenu={(trigger, pointer) => {
+                    onOpenMenu={(trigger, { pointer, focusFirst = false }) => {
                       if (pointer) {
-                        setMenu({ item, trigger, top: pointer.y, left: pointer.x });
+                        setMenu({ item, trigger, focusFirst, top: pointer.y, left: pointer.x });
                         return;
                       }
                       const rect = trigger.getBoundingClientRect();
                       setMenu({
                         item,
                         trigger,
+                        focusFirst,
                         top: rect.bottom + 4,
                         left: Math.max(16, rect.right - MENU_WIDTH),
                       });
@@ -368,7 +376,10 @@ function ItemRow({
   item: RepositoryItem;
   onOpenFolder: (id: string) => void;
   /** Opens at the pointer when given, otherwise below the trigger. */
-  onOpenMenu: (trigger: HTMLButtonElement, pointer?: { x: number; y: number }) => void;
+  onOpenMenu: (
+    trigger: HTMLButtonElement,
+    options: { pointer?: { x: number; y: number }; focusFirst?: boolean }
+  ) => void;
 }) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const icon = iconFor(item.type);
@@ -396,7 +407,7 @@ function ItemRow({
       onContextMenu={(event) => {
         if (!menuButtonRef.current) return;
         event.preventDefault();
-        onOpenMenu(menuButtonRef.current, { x: event.clientX, y: event.clientY });
+        onOpenMenu(menuButtonRef.current, { pointer: { x: event.clientX, y: event.clientY } });
       }}
       className="transition-colors duration-150 hover:bg-surface-elevated/70"
     >
@@ -438,7 +449,8 @@ function ItemRow({
           type="button"
           aria-label={`More actions for ${item.name}`}
           aria-haspopup="menu"
-          onClick={(event) => onOpenMenu(event.currentTarget)}
+          // A click from the keyboard has a detail of 0.
+          onClick={(event) => onOpenMenu(event.currentTarget, { focusFirst: event.detail === 0 })}
           className="inline-flex h-8 w-8 items-center justify-center rounded-full text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
         >
           <Icon name="more_horiz" className="text-[20px]" />
@@ -479,7 +491,10 @@ function RowMenu({
   }, [menu]);
 
   useEffect(() => {
-    ref.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    // Focusing an action can highlight it, so with a mouse focus the menu itself.
+    // Tab then moves to the first action.
+    const firstAction = ref.current?.querySelector<HTMLButtonElement>("button");
+    (menu.focusFirst ? firstAction : ref.current)?.focus();
 
     function onPointerDown(event: PointerEvent) {
       const target = event.target as Node;
@@ -513,10 +528,11 @@ function RowMenu({
     <div
       ref={ref}
       role="menu"
+      tabIndex={-1}
       onContextMenu={(event) => event.preventDefault()}
       aria-label={`Actions for ${menu.item.name}`}
       style={{ top: menu.top, left: menu.left, width: MENU_WIDTH }}
-      className="fixed z-50 rounded-2xl border border-outline bg-surface-elevated p-1.5 shadow-lg"
+      className="fixed z-50 rounded-2xl border border-outline bg-surface-elevated p-1.5 shadow-lg focus:outline-none"
     >
       {menu.item.type !== "Folder" && (
         <button type="button" role="menuitem" onClick={onClose} className={itemClass}>
