@@ -14,16 +14,44 @@ export const currentWorkspace = {
 
 export type Repository = {
   name: string;
+  description: string;
   fileCount: number;
+  updatedAt: string;
   path?: string;
 };
 
+const initialFileIds = new Set(files.map((file) => file.id));
+
 export function getRepositories(workshopFiles: RepositoryItem[]): Repository[] {
+  // New uploads are added to the end of the list.
+  const latestUpload = workshopFiles.filter((file) => !initialFileIds.has(file.id)).at(-1);
+
   return [
-    { name: "Workshop", fileCount: workshopFiles.length, path: "/repositories/workshop" },
-    { name: "Club Handbook", fileCount: 8 },
-    { name: "Design Resources", fileCount: 16 },
-    { name: "Meeting Notes", fileCount: 5 },
+    {
+      name: "Workshop",
+      description: "Event proposals, schedules, and planning documents.",
+      fileCount: workshopFiles.length,
+      updatedAt: latestUpload?.updatedAt ?? "Today, 4:17 PM",
+      path: "/repositories/workshop",
+    },
+    {
+      name: "Club Handbook",
+      description: "Onboarding guides, member bylaws, and team playbooks.",
+      fileCount: 8,
+      updatedAt: "2 days ago",
+    },
+    {
+      name: "Design Resources",
+      description: "Brand templates, slide decks, and workshop handouts.",
+      fileCount: 16,
+      updatedAt: "5 days ago",
+    },
+    {
+      name: "Meeting Notes",
+      description: "Agendas, minutes, and action items from team meetings.",
+      fileCount: 5,
+      updatedAt: "1 week ago",
+    },
   ];
 }
 
