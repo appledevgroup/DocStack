@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import Icon from "../components/Icon";
@@ -27,6 +27,8 @@ type DialogState =
   | null;
 
 const MENU_WIDTH = 192;
+/** Smallest gap between the menu and the edge of the window. */
+const MENU_MARGIN = 8;
 
 const buttonPrimary =
   "inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-label text-on-primary transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
@@ -275,7 +277,11 @@ export default function WorkshopPage() {
                     key={item.id}
                     item={item}
                     onOpenFolder={openFolder}
-                    onOpenMenu={(trigger) => {
+                    onOpenMenu={(trigger, pointer) => {
+                      if (pointer) {
+                        setMenu({ item, trigger, top: pointer.y, left: pointer.x });
+                        return;
+                      }
                       const rect = trigger.getBoundingClientRect();
                       setMenu({
                         item,
@@ -361,8 +367,10 @@ function ItemRow({
 }: {
   item: RepositoryItem;
   onOpenFolder: (id: string) => void;
-  onOpenMenu: (trigger: HTMLButtonElement) => void;
+  /** Opens at the pointer when given, otherwise below the trigger. */
+  onOpenMenu: (trigger: HTMLButtonElement, pointer?: { x: number; y: number }) => void;
 }) {
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const icon = iconFor(item.type);
   const nameContent = (
     <>
@@ -384,7 +392,14 @@ function ItemRow({
     "group flex min-w-0 items-center gap-3 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary";
 
   return (
-    <tr className="transition-colors duration-150 hover:bg-surface-elevated/70">
+    <tr
+      onContextMenu={(event) => {
+        if (!menuButtonRef.current) return;
+        event.preventDefault();
+        onOpenMenu(menuButtonRef.current, { x: event.clientX, y: event.clientY });
+      }}
+      className="transition-colors duration-150 hover:bg-surface-elevated/70"
+    >
       <td className="w-full max-w-0 px-4 py-3.5 sm:w-auto sm:max-w-none">
         {item.type === "Folder" ? (
           <button type="button" onClick={() => onOpenFolder(item.id)} className={nameClass}>
@@ -419,6 +434,7 @@ function ItemRow({
       </td>
       <td className="px-2 py-3.5 text-right sm:px-4">
         <button
+          ref={menuButtonRef}
           type="button"
           aria-label={`More actions for ${item.name}`}
           aria-haspopup="menu"
@@ -451,6 +467,16 @@ function RowMenu({
     menu.trigger.focus();
     action();
   }
+
+  // Keep the whole menu on screen when it opens near an edge.
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const maxTop = window.innerHeight - element.offsetHeight - MENU_MARGIN;
+    const maxLeft = window.innerWidth - element.offsetWidth - MENU_MARGIN;
+    element.style.top = `${Math.max(MENU_MARGIN, Math.min(menu.top, maxTop))}px`;
+    element.style.left = `${Math.max(MENU_MARGIN, Math.min(menu.left, maxLeft))}px`;
+  }, [menu]);
 
   useEffect(() => {
     ref.current?.querySelector<HTMLButtonElement>("button")?.focus();
@@ -487,6 +513,7 @@ function RowMenu({
     <div
       ref={ref}
       role="menu"
+      onContextMenu={(event) => event.preventDefault()}
       aria-label={`Actions for ${menu.item.name}`}
       style={{ top: menu.top, left: menu.left, width: MENU_WIDTH }}
       className="fixed z-50 rounded-2xl border border-outline bg-surface-elevated p-1.5 shadow-lg"
