@@ -60,21 +60,47 @@ function toSummary(repo: {
   };
 }
 
-/** Owners and editors can create repositories. Viewers cannot. */
+/**
+ * Owners and editors can create repositories. Viewers cannot.
+ * The role check and the insert share one transaction that holds the workspace
+ * row lock (the same lock the membership service takes), so a removal or role
+ * change cannot slip in between them.
+ */
 export async function createRepository(
   workspaceId: string,
   userId: string,
   input: CreateRepositoryInput
 ): Promise<RepositorySummary> {
-  await requireWorkspaceRole(workspaceId, userId, ["OWNER", "EDITOR"]);
+  return db.transaction(async (tx) => {
+    const workspace = await tx.orm.public.Workspace
+      .where({ id: workspaceId })
+      .forUpdate()
+      .first();
 
-  const repo = await db.orm.public.Repository.create({
-    workspaceId,
-    name: input.name,
-    description: input.description ?? null,
+    if (!workspace) {
+      throw new WorkspaceNotFoundError("Workspace not found");
+    }
+
+    const membership = await tx.orm.public.WorkspaceMember
+      .where({ workspaceId, userId })
+      .first();
+
+    if (!membership) {
+      throw new NotWorkspaceMemberError("Workspace membership required");
+    }
+
+    if (membership.role !== "OWNER" && membership.role !== "EDITOR") {
+      throw new InsufficientRoleError("Insufficient role");
+    }
+
+    const repo = await tx.orm.public.Repository.create({
+      workspaceId,
+      name: input.name,
+      description: input.description ?? null,
+    });
+
+    return toSummary(repo);
   });
-
-  return toSummary(repo);
 }
 
 /** Any member can list the repositories in their workspace. */

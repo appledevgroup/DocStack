@@ -20,10 +20,13 @@ const ids = {
   editor: randomUUID(),
   viewer: randomUUID(),
   outsider: randomUUID(),
+  removedEditor: randomUUID(),
+  demotedEditor: randomUUID(),
   workspace: randomUUID(),
   otherWorkspace: randomUUID(),
 };
-const users = [ids.owner, ids.editor, ids.viewer, ids.outsider];
+
+const users = [ids.owner, ids.editor, ids.viewer, ids.outsider, ids.removedEditor, ids.demotedEditor];
 const cookies: Record<string, string> = {};
 let server: Server;
 let baseUrl: string;
@@ -55,6 +58,8 @@ before(async () => {
     [ids.workspace, ids.owner, "OWNER"],
     [ids.workspace, ids.editor, "EDITOR"],
     [ids.workspace, ids.viewer, "VIEWER"],
+    [ids.workspace, ids.removedEditor, "EDITOR"],
+    [ids.workspace, ids.demotedEditor, "EDITOR"],
     [ids.otherWorkspace, ids.editor, "OWNER"],
   ] as const) {
     await db.orm.public.WorkspaceMember.create({ workspaceId, userId, role });
@@ -178,4 +183,44 @@ test("input is validated and missing things return 404", async () => {
 test("a request from an unapproved origin is rejected", async () => {
   const res = await request(reposPath(ids.workspace), ids.owner, "POST", { name: "bad origin" }, "https://bad.example");
   assert.equal(res.status, 403);
+});
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+test("creation is rejected if the member is removed while it waits for the workspace lock", async () => {
+  let pending: ReturnType<typeof request> | undefined;
+
+  await db.transaction(async (tx) => {
+    // Plays the part of an owner removing a member: hold the workspace lock,
+    // start the create request, then remove the member before releasing.
+    await tx.orm.public.Workspace.where({ id: ids.workspace }).forUpdate().first();
+    pending = request(reposPath(ids.workspace), ids.removedEditor, "POST", { name: "created during removal" });
+    await sleep(300); // give the request time to reach the lock
+    await tx.orm.public.WorkspaceMember.where({ workspaceId: ids.workspace, userId: ids.removedEditor }).delete();
+  });
+
+  assert.equal((await pending!).status, 403);
+  const created = await db.orm.public.Repository
+    .where({ workspaceId: ids.workspace, name: "created during removal" })
+    .all();
+  assert.equal(created.length, 0);
+});
+
+test("creation is rejected if the member is demoted to viewer while it waits for the workspace lock", async () => {
+  let pending: ReturnType<typeof request> | undefined;
+
+  await db.transaction(async (tx) => {
+    await tx.orm.public.Workspace.where({ id: ids.workspace }).forUpdate().first();
+    pending = request(reposPath(ids.workspace), ids.demotedEditor, "POST", { name: "created during demotion" });
+    await sleep(300);
+    await tx.orm.public.WorkspaceMember
+      .where({ workspaceId: ids.workspace, userId: ids.demotedEditor })
+      .update({ role: "VIEWER" });
+  });
+
+  assert.equal((await pending!).status, 403);
+  const created = await db.orm.public.Repository
+    .where({ workspaceId: ids.workspace, name: "created during demotion" })
+    .all();
+  assert.equal(created.length, 0);
 });
