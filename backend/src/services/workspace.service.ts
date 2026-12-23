@@ -35,6 +35,15 @@ export async function createWorkspace(
       role: "OWNER",
     });
 
+    await tx.orm.public.ActivityLog.create({
+      workspaceId: workspace.id,
+      actorId: ownerId,
+      actionType: "MEMBER_ADD",
+      targetType: "MEMBER",
+      targetId: ownerId,
+      details: { role: "OWNER" },
+    });
+
     return {
       id: workspace.id,
       name: workspace.name,

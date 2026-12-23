@@ -148,6 +148,15 @@ export async function acceptInvitation(
       role: invitation.role,
     });
 
+    await tx.orm.public.ActivityLog.create({
+      workspaceId: invitation.workspaceId,
+      actorId: userId,
+      actionType: "MEMBER_ADD",
+      targetType: "MEMBER",
+      targetId: userId,
+      details: { role: invitation.role },
+    });
+
     await tx.orm.public.Invitation
       .where({ id: invitation.id })
       .updateAll({ acceptedAt: new Date() });

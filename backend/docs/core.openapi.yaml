@@ -1,0 +1,349 @@
+openapi: 3.0.3
+info:
+  title: DocStack core API
+  version: 0.1.0
+  license: { name: MIT, url: 'https://opensource.org/license/mit' }
+servers: [{ url: /api/v1 }]
+security: [{ sessionCookie: [] }]
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Check whether the server process is responding
+      servers: [{ url: / }]
+      security: []
+      responses:
+        '200': { description: Server is responding }
+  /ready:
+    get:
+      operationId: readiness
+      summary: Check whether the backend can query PostgreSQL
+      servers: [{ url: / }]
+      security: []
+      responses:
+        '200': { description: Database is reachable }
+        '503': { description: Database is unavailable or the check timed out }
+  /api/openapi.json:
+    get:
+      operationId: getOpenApi
+      summary: Get the combined OpenAPI document
+      servers: [{ url: / }]
+      security: []
+      responses:
+        '200': { description: OpenAPI 3.0 document }
+  /workspaces:
+    post:
+      operationId: createWorkspace
+      summary: Create a workspace and its owner membership
+      parameters: [{ $ref: '#/components/parameters/Origin' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties: { name: { type: string, minLength: 1, maxLength: 100 } }
+      responses:
+        '201':
+          description: Workspace created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Workspace' }
+        '400': { description: Invalid input }
+        '401': { description: Authentication required }
+        '403': { description: Origin rejected }
+    get:
+      operationId: listWorkspaces
+      summary: List workspaces the user belongs to
+      responses:
+        '200':
+          description: Workspace array
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Workspace' } }
+        '401': { description: Authentication required }
+  /workspaces/{workspaceId}:
+    parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+    get:
+      operationId: getWorkspace
+      summary: Get workspace details and the caller's role
+      responses:
+        '200':
+          description: Workspace details with member count
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Workspace'
+                  - type: object
+                    required: [memberCount]
+                    properties: { memberCount: { type: integer } }
+        '401': { description: Authentication required }
+        '403': { description: Membership required }
+        '404': { description: Workspace not found }
+  /workspaces/{workspaceId}/members:
+    parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+    get:
+      operationId: listMembers
+      summary: List workspace members
+      responses:
+        '200':
+          description: Workspace members
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Member' } }
+        '401': { description: Authentication required }
+        '403': { description: Membership required }
+        '404': { description: Workspace not found }
+  /workspaces/{workspaceId}/members/{userId}:
+    parameters: [{ $ref: '#/components/parameters/WorkspaceId' }, { $ref: '#/components/parameters/UserId' }]
+    patch:
+      operationId: changeMemberRole
+      summary: Change a non-owner member's role (owner only)
+      parameters: [{ $ref: '#/components/parameters/Origin' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              additionalProperties: false
+              properties: { role: { type: string, enum: [EDITOR, VIEWER] } }
+      responses:
+        '200':
+          description: Updated membership
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId, workspaceId, role]
+                properties:
+                  userId: { type: string }
+                  workspaceId: { type: string }
+                  role: { type: string, enum: [EDITOR, VIEWER] }
+        '400': { description: Invalid role }
+        '401': { description: Authentication required }
+        '403': { description: Owner permission required or target is owner }
+        '404': { description: Workspace or member not found }
+    delete:
+      operationId: removeMember
+      summary: Remove a non-owner member (owner only)
+      parameters: [{ $ref: '#/components/parameters/Origin' }]
+      responses:
+        '204': { description: Member removed }
+        '401': { description: Authentication required }
+        '403': { description: Owner permission required or target is owner }
+        '404': { description: Workspace or member not found }
+  /workspaces/{workspaceId}/invitations:
+    parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+    post:
+      operationId: createInvitation
+      summary: Invite an email address to the workspace (owner only)
+      parameters: [{ $ref: '#/components/parameters/Origin' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              additionalProperties: false
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                role: { type: string, enum: [EDITOR, VIEWER] }
+      responses:
+        '201':
+          description: Invitation created and delivery requested
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invitation' }
+        '400': { description: Invalid invitation }
+        '401': { description: Authentication required }
+        '403': { description: Owner permission required }
+        '404': { description: Workspace not found }
+    get:
+      operationId: listInvitations
+      summary: List pending invitations (owner only)
+      responses:
+        '200':
+          description: Pending invitations without tokens
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Invitation' } }
+        '401': { description: Authentication required }
+        '403': { description: Owner permission required }
+        '404': { description: Workspace not found }
+  /workspaces/{workspaceId}/invitations/{invitationId}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - { name: invitationId, in: path, required: true, schema: { type: string } }
+    delete:
+      operationId: revokeInvitation
+      summary: Revoke a pending invitation (owner only)
+      parameters: [{ $ref: '#/components/parameters/Origin' }]
+      responses:
+        '204': { description: Invitation revoked }
+        '401': { description: Authentication required }
+        '403': { description: Owner permission required }
+        '404': { description: Workspace or invitation not found }
+        '409': { description: Invitation is not pending }
+  /invitations/accept:
+    post:
+      operationId: acceptInvitation
+      summary: Accept an invitation for the signed-in account
+      parameters: [{ $ref: '#/components/parameters/Origin' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              additionalProperties: false
+              properties: { token: { type: string, pattern: '^[a-f0-9]{64}$' } }
+      responses:
+        '200':
+          description: Membership created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [workspaceId, role]
+                properties:
+                  workspaceId: { type: string }
+                  role: { type: string, enum: [EDITOR, VIEWER] }
+        '400': { description: Invalid token }
+        '401': { description: Authentication required }
+        '403': { description: Invitation belongs to another account }
+        '404': { description: Invitation not found }
+        '409': { description: Invitation is not pending or already a member }
+  /repositories/{repositoryId}/folders:
+    parameters:
+      - { name: repositoryId, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: createFolder
+      summary: Create a folder in a repository
+      parameters: [{ $ref: '#/components/parameters/Origin' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+                parentFolderId: { type: string, format: uuid, nullable: true }
+      responses:
+        '201':
+          description: Folder created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Folder' }
+        '400': { description: Invalid input }
+        '401': { description: Authentication required }
+        '403': { description: Origin rejected or insufficient repository access }
+        '404': { description: Repository or parent folder not found }
+    get:
+      operationId: listFolders
+      summary: List folders in a repository
+      responses:
+        '200':
+          description: Folder array
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Folder' } }
+        '401': { description: Authentication required }
+        '403': { description: Repository membership required }
+        '404': { description: Repository not found }
+  /workspaces/{workspaceId}/activity:
+    parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+    get:
+      operationId: listActivity
+      summary: List workspace activity for a member
+      description: Offset pagination ordered by timestamp and ID descending. New activity can shift later pages.
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+        - { name: actionType, in: query, schema: { type: string, enum: [UPLOAD, UPDATE, RESTORE, DELETE, MEMBER_ADD, MEMBER_REMOVE, ROLE_CHANGE] } }
+        - { name: actorId, in: query, schema: { type: string, minLength: 1, maxLength: 128 } }
+      responses:
+        '200':
+          description: Activity page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextOffset]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Activity' }
+                  nextOffset: { type: integer, nullable: true }
+        '400': { description: Invalid query }
+        '401': { description: Authentication required }
+        '403': { description: Membership required }
+        '404': { description: Workspace not found }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: docstack_session }
+  parameters:
+    WorkspaceId: { name: workspaceId, in: path, required: true, schema: { type: string } }
+    UserId: { name: userId, in: path, required: true, schema: { type: string } }
+    Origin: { name: Origin, in: header, required: true, schema: { type: string }, description: Must match FRONTEND_ORIGIN for write requests }
+  schemas:
+    Workspace:
+      type: object
+      required: [id, name, ownerId, role, createdAt, joinedAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        ownerId: { type: string }
+        role: { type: string, enum: [OWNER, EDITOR, VIEWER] }
+        createdAt: { type: string, format: date-time }
+        joinedAt: { type: string, format: date-time }
+    Member:
+      type: object
+      required: [id, name, role, joinedAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        role: { type: string, enum: [OWNER, EDITOR, VIEWER] }
+        joinedAt: { type: string, format: date-time }
+    Invitation:
+      type: object
+      required: [id, email, role, expiresAt]
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [EDITOR, VIEWER] }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+    Folder:
+      type: object
+      required: [id, name, repositoryId, parentFolderId, createdAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        repositoryId: { type: string }
+        parentFolderId: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    Activity:
+      type: object
+      required: [id, workspaceId, actor, actionType, targetType, targetId, details, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        actor:
+          type: object
+          required: [id, name]
+          properties: { id: { type: string }, name: { type: string } }
+        actionType: { type: string, enum: [UPLOAD, UPDATE, RESTORE, DELETE, MEMBER_ADD, MEMBER_REMOVE, ROLE_CHANGE] }
+        targetType: { type: string }
+        targetId: { type: string }
+        details: { type: object, nullable: true, additionalProperties: true }
+        createdAt: { type: string, format: date-time }

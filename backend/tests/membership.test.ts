@@ -101,7 +101,7 @@ test("membership uses real sessions, workspace-specific roles and transactional 
   assert.equal((await accept(fresh.token)).status, 200);
   assert.equal((await request(ids.workspace, "", ids.viewer)).status, 200);
   const logs = await db.orm.public.ActivityLog.where({ workspaceId: ids.workspace }).all();
-  assert.deepEqual(logs.map((log) => log.actionType).sort(), ["MEMBER_REMOVE", "ROLE_CHANGE"]);
+  assert.deepEqual(logs.map((log) => log.actionType).sort(), ["MEMBER_ADD", "MEMBER_REMOVE", "ROLE_CHANGE"]);
   // Removal and acceptance must be safe regardless of which request takes the lock first.
   const racing = await createInvitation(ids.workspace, ids.owner, { email: `${ids.viewer}@test.invalid`, role: "EDITOR" });
   const [removed, accepted] = await Promise.all([
