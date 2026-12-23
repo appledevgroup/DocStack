@@ -1,25 +1,41 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import Icon from "../components/Icon";
+import Modal, { NameModal } from "../components/Modal";
 import UploadModal from "../components/UploadModal";
 import { currentWorkspace } from "../data/dashboard";
 import {
   formatSize,
+  idsWithContents,
   workshopRepository,
   type ItemType,
   type RepositoryItem,
 } from "../data/workshop";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
 
-// Uploads are simulated and kept in memory. New folder and the row actions do
+// Uploads are simulated, and all changes are kept in memory. Download does
 // nothing yet. All of them will call the files API once it is wired up.
 
 type Filter = "all" | ItemType;
 
-type MenuState = { item: RepositoryItem; top: number; left: number; trigger: HTMLButtonElement } | null;
+type MenuState = {
+  item: RepositoryItem;
+  top: number;
+  left: number;
+  trigger: HTMLButtonElement;
+  /** Start on the first action, for menus opened with the keyboard. */
+  focusFirst: boolean;
+} | null;
+
+type DialogState =
+  | { kind: "new-folder" }
+  | { kind: "rename" | "delete"; item: RepositoryItem }
+  | null;
 
 const MENU_WIDTH = 192;
+/** Smallest gap between the menu and the edge of the window. */
+const MENU_MARGIN = 8;
 
 const buttonPrimary =
   "inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-label text-on-primary transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
@@ -35,12 +51,13 @@ function iconFor(type: ItemType) {
 }
 
 export default function WorkshopPage() {
-  const { items, addFile } = useWorkshopItems();
+  const { items, addFile, addFolder, renameItem, deleteItem } = useWorkshopItems();
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [chosenFilter, setFilter] = useState<Filter>("all");
   const [menu, setMenu] = useState<MenuState>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [dialog, setDialog] = useState<DialogState>(null);
 
   const requestedFolder = searchParams.get("folder");
   const currentFolder =
@@ -66,6 +83,9 @@ export default function WorkshopPage() {
     { value: "Folder", label: "Folders" },
   ];
 
+  // Deleting or renaming the last file of a type removes that type's filter.
+  const filter = filters.some((option) => option.value === chosenFilter) ? chosenFilter : "all";
+
   const term = query.trim().toLowerCase();
   const visibleItems = folderItems
     .filter((item) => filter === "all" || item.type === filter)
@@ -89,6 +109,23 @@ export default function WorkshopPage() {
     addFile(file, currentFolder?.id ?? null);
     // An active search or filter could hide the new file.
     clearFilters();
+  }
+
+  function handleNewFolder(name: string) {
+    addFolder(name, currentFolder?.id ?? null);
+    clearFilters();
+    setDialog(null);
+  }
+
+  function handleRename(item: RepositoryItem, name: string) {
+    renameItem(item.id, name);
+    clearFilters();
+    setDialog(null);
+  }
+
+  function handleDelete(item: RepositoryItem) {
+    deleteItem(item.id);
+    setDialog(null);
   }
 
   return (
@@ -152,7 +189,7 @@ export default function WorkshopPage() {
           </div>
 
           <div className="flex shrink-0 items-center gap-3">
-            <button type="button" className={buttonSecondary}>
+            <button type="button" onClick={() => setDialog({ kind: "new-folder" })} className={buttonSecondary}>
               <Icon name="create_new_folder" className="text-[18px]" />
               New folder
             </button>
@@ -247,11 +284,16 @@ export default function WorkshopPage() {
                     key={item.id}
                     item={item}
                     onOpenFolder={openFolder}
-                    onOpenMenu={(trigger) => {
+                    onOpenMenu={(trigger, { pointer, focusFirst = false }) => {
+                      if (pointer) {
+                        setMenu({ item, trigger, focusFirst, top: pointer.y, left: pointer.x });
+                        return;
+                      }
                       const rect = trigger.getBoundingClientRect();
                       setMenu({
                         item,
                         trigger,
+                        focusFirst,
                         top: rect.bottom + 4,
                         left: Math.max(16, rect.right - MENU_WIDTH),
                       });
@@ -265,7 +307,48 @@ export default function WorkshopPage() {
       </main>
 
       {menu && (
-        <RowMenu menu={menu} onClose={() => setMenu(null)} />
+        <RowMenu
+          menu={menu}
+          onClose={() => setMenu(null)}
+          onRename={() => setDialog({ kind: "rename", item: menu.item })}
+          onDelete={() => setDialog({ kind: "delete", item: menu.item })}
+        />
+      )}
+
+      {dialog?.kind === "new-folder" && (
+        <NameModal
+          title="New folder"
+          label="Folder name"
+          submitLabel="Create folder"
+          onSubmit={handleNewFolder}
+          onClose={() => setDialog(null)}
+        />
+      )}
+
+      {dialog?.kind === "rename" && (
+        <NameModal
+          title={dialog.item.type === "Folder" ? "Rename folder" : "Rename file"}
+          label="New name"
+          submitLabel="Rename"
+          initialName={dialog.item.name}
+          keepExtension={dialog.item.type !== "Folder"}
+          onSubmit={(name) => handleRename(dialog.item, name)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+
+      {dialog?.kind === "delete" && (
+        <Modal
+          title={dialog.item.type === "Folder" ? "Delete folder?" : "Delete file?"}
+          submitLabel="Delete"
+          danger
+          onSubmit={() => handleDelete(dialog.item)}
+          onClose={() => setDialog(null)}
+        >
+          <p className="text-body text-on-surface-muted [overflow-wrap:anywhere]">
+            {deleteMessage(dialog.item, idsWithContents(items, dialog.item.id).size - 1)}
+          </p>
+        </Modal>
       )}
 
       {uploadOpen && (
@@ -279,6 +362,12 @@ export default function WorkshopPage() {
   );
 }
 
+function deleteMessage(item: RepositoryItem, contentCount: number) {
+  if (contentCount === 0) return `“${item.name}” will be deleted.`;
+  const contents = contentCount === 1 ? "the 1 item" : `all ${contentCount} items`;
+  return `“${item.name}” and ${contents} inside it will be deleted.`;
+}
+
 function ItemRow({
   item,
   onOpenFolder,
@@ -286,8 +375,13 @@ function ItemRow({
 }: {
   item: RepositoryItem;
   onOpenFolder: (id: string) => void;
-  onOpenMenu: (trigger: HTMLButtonElement) => void;
+  /** Opens at the pointer when given, otherwise below the trigger. */
+  onOpenMenu: (
+    trigger: HTMLButtonElement,
+    options: { pointer?: { x: number; y: number }; focusFirst?: boolean }
+  ) => void;
 }) {
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const icon = iconFor(item.type);
   const nameContent = (
     <>
@@ -309,7 +403,14 @@ function ItemRow({
     "group flex min-w-0 items-center gap-3 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary";
 
   return (
-    <tr className="transition-colors duration-150 hover:bg-surface-elevated/70">
+    <tr
+      onContextMenu={(event) => {
+        if (!menuButtonRef.current) return;
+        event.preventDefault();
+        onOpenMenu(menuButtonRef.current, { pointer: { x: event.clientX, y: event.clientY } });
+      }}
+      className="transition-colors duration-150 hover:bg-surface-elevated/70"
+    >
       <td className="w-full max-w-0 px-4 py-3.5 sm:w-auto sm:max-w-none">
         {item.type === "Folder" ? (
           <button type="button" onClick={() => onOpenFolder(item.id)} className={nameClass}>
@@ -344,10 +445,12 @@ function ItemRow({
       </td>
       <td className="px-2 py-3.5 text-right sm:px-4">
         <button
+          ref={menuButtonRef}
           type="button"
           aria-label={`More actions for ${item.name}`}
           aria-haspopup="menu"
-          onClick={(event) => onOpenMenu(event.currentTarget)}
+          // A click from the keyboard has a detail of 0.
+          onClick={(event) => onOpenMenu(event.currentTarget, { focusFirst: event.detail === 0 })}
           className="inline-flex h-8 w-8 items-center justify-center rounded-full text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
         >
           <Icon name="more_horiz" className="text-[20px]" />
@@ -360,14 +463,60 @@ function ItemRow({
 function RowMenu({
   menu,
   onClose,
+  onRename,
+  onDelete,
 }: {
   menu: NonNullable<MenuState>;
   onClose: () => void;
+  onRename: () => void;
+  onDelete: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
+  function choose(action: () => void) {
+    onClose();
+    // The dialog returns focus here when it closes.
+    menu.trigger.focus();
+    action();
+  }
+
+  function onMenuKeyDown(event: React.KeyboardEvent) {
+    if (event.key === "Tab") {
+      // Tab leaves the menu, moving on from the button that opened it.
+      menu.trigger.focus();
+      onClose();
+      return;
+    }
+
+    const items = Array.from(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    // -1 when the menu itself has focus.
+    const current = items.findIndex((item) => item === document.activeElement);
+    let next: number;
+    if (event.key === "ArrowDown") next = (current + 1) % items.length;
+    else if (event.key === "ArrowUp") next = current <= 0 ? items.length - 1 : current - 1;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = items.length - 1;
+    else return;
+
+    event.preventDefault();
+    items[next]?.focus();
+  }
+
+  // Keep the whole menu on screen when it opens near an edge.
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const maxTop = window.innerHeight - element.offsetHeight - MENU_MARGIN;
+    const maxLeft = window.innerWidth - element.offsetWidth - MENU_MARGIN;
+    element.style.top = `${Math.max(MENU_MARGIN, Math.min(menu.top, maxTop))}px`;
+    element.style.left = `${Math.max(MENU_MARGIN, Math.min(menu.left, maxLeft))}px`;
+  }, [menu]);
+
   useEffect(() => {
-    ref.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    // Focusing an action can highlight it, so with a mouse focus the menu itself.
+    // The arrow keys then move into the actions.
+    const firstAction = ref.current?.querySelector<HTMLButtonElement>("button");
+    (menu.focusFirst ? firstAction : ref.current)?.focus();
 
     function onPointerDown(event: PointerEvent) {
       const target = event.target as Node;
@@ -401,25 +550,29 @@ function RowMenu({
     <div
       ref={ref}
       role="menu"
+      tabIndex={-1}
+      onKeyDown={onMenuKeyDown}
+      onContextMenu={(event) => event.preventDefault()}
       aria-label={`Actions for ${menu.item.name}`}
       style={{ top: menu.top, left: menu.left, width: MENU_WIDTH }}
-      className="fixed z-50 rounded-2xl border border-outline bg-surface-elevated p-1.5 shadow-lg"
+      className="fixed z-50 rounded-2xl border border-outline bg-surface-elevated p-1.5 shadow-lg focus:outline-none"
     >
       {menu.item.type !== "Folder" && (
-        <button type="button" role="menuitem" onClick={onClose} className={itemClass}>
+        <button type="button" role="menuitem" tabIndex={-1} onClick={onClose} className={itemClass}>
           <Icon name="download" className="text-[18px] text-on-surface-muted" />
           Download
         </button>
       )}
-      <button type="button" role="menuitem" onClick={onClose} className={itemClass}>
+      <button type="button" role="menuitem" tabIndex={-1} onClick={() => choose(onRename)} className={itemClass}>
         <Icon name="edit" className="text-[18px] text-on-surface-muted" />
         Rename
       </button>
-      <div className="my-1 border-t border-outline" />
+      <div role="separator" className="my-1 border-t border-outline" />
       <button
         type="button"
         role="menuitem"
-        onClick={onClose}
+        tabIndex={-1}
+        onClick={() => choose(onDelete)}
         className={`${itemClass} text-danger hover:bg-danger-container/50 focus-visible:bg-danger-container/50`}
       >
         <Icon name="delete" className="text-[18px]" />
