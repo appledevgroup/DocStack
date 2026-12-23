@@ -1,10 +1,28 @@
-# Version management
+# Files and version management
 
-The version endpoints, request bodies, roles, and status codes are in
+The file and version endpoints, request bodies, roles, and status codes are in
 [version.openapi.yaml](version.openapi.yaml). All routes require a session;
-POST requests also require the configured `Origin` header for CSRF protection.
-Owners and editors may upload or restore; all workspace members can view and
-download. `sizeBytes` is a decimal string to avoid JavaScript integer loss.
+POST, PATCH and DELETE requests also require the configured `Origin` header
+for CSRF protection. Owners and editors may upload, rename, delete and restore.
+All workspace members can list, view and download. `sizeBytes` is a decimal
+string to avoid JavaScript integer loss.
+
+## Files
+
+Paths below are relative to `/api/v1`.
+
+| Method | Path | Result |
+| --- | --- | --- |
+| POST | `/repositories/:repositoryId/files` | Upload multipart `file`, optionally with `folderId` and `changeNote`. Returns `201` with `{ file, version }`. |
+| GET | `/repositories/:repositoryId/files` | Returns a flat array across the repository, most recently updated first. Use `folderId` to group files. |
+| GET | `/files/:fileId` | Returns file metadata, including `currentVersionId`. |
+| PATCH | `/files/:fileId` | Accepts JSON `{ "name": "report.txt" }` and returns the updated metadata. |
+| DELETE | `/files/:fileId` | Soft-deletes the file and returns `204`. |
+| GET | `/files/:fileId/download` | Returns the current version as an attachment with the file's current name. |
+
+Rename updates the logical filename and preserves the current version. A
+deleted file is omitted from listings. Requests for that file and its versions
+return `404`, while PostgreSQL retains its version records and storage references.
 
 ## Version comparison handoff
 
@@ -48,10 +66,8 @@ cleanup process. Failed transactions are cleaned up on a best-effort basis.
 
 Upload limit: 10 MiB. Allowed types: UTF-8 TXT, PDF, DOCX, and PPTX. PDF and
 Office checks currently check file signatures, not full file validity; don't
-assume uploaded documents are safe to render. Initial upload at
-`POST /repositories/:repositoryId/files` is a basic bridge until the files team
-integrates its own API. A repository must already exist. Review this endpoint's
-contract with that team before combining implementations.
+assume uploaded documents are safe to render. A repository must already exist
+before the initial upload.
 
 ## Concurrency
 

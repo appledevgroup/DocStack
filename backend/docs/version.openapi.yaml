@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: DocStack version management API
+  title: DocStack files and version management API
   version: 0.1.0
   license: { name: MIT, url: 'https://opensource.org/license/mit' }
   description: |
@@ -15,6 +15,18 @@ paths:
   /repositories/{repositoryId}/files:
     parameters:
       - $ref: '#/components/parameters/RepositoryId'
+    get:
+      summary: List active files in the repository, most recently updated first
+      operationId: listFiles
+      responses:
+        '200':
+          description: File metadata for all folders and the repository root
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/File' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
     post:
       summary: Upload a new file and create version 1
       operationId: createInitialFile
@@ -61,6 +73,56 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      summary: Rename a file (owner or editor)
+      operationId: renameFile
+      parameters: [{ $ref: '#/components/parameters/Origin' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 1, maxLength: 255, description: Trimmed filename without path separators or control characters }
+      responses:
+        '200':
+          description: Updated file metadata
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/File' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      summary: Soft-delete a file (owner or editor)
+      operationId: deleteFile
+      parameters: [{ $ref: '#/components/parameters/Origin' }]
+      responses:
+        '204': { description: File deleted. Retained versions are no longer accessible through the API. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /files/{fileId}/download:
+    parameters: [{ $ref: '#/components/parameters/FileId' }]
+    get:
+      summary: Download the current version as an attachment
+      operationId: downloadCurrentFile
+      responses:
+        '200':
+          description: Current version bytes with the file's current name
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+          content:
+            '*/*':
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: "File is missing or deleted, or has no current version" }
   /files/{fileId}/versions:
     parameters: [{ $ref: '#/components/parameters/FileId' }]
     get:
