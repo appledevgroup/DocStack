@@ -10,16 +10,31 @@ function conflict(currentVersionId: string | null): never { throw new VersionErr
 async function checkedFile(tx: Tx, fileId: string, actorId: string, writer: boolean) {
   const original = await tx.orm.public.File.where({ id: fileId }).first();
   if (!original || original.isDeleted) return missing();
-  const repo = await tx.orm.public.Repository.where({ id: original.repositoryId }).first();
+  const repo = await checkedRepository(tx, original.repositoryId, actorId, writer);
+  const file = await tx.orm.public.File.where({ id: fileId }).forUpdate().first();
+  if (!file || file.isDeleted || file.repositoryId !== repo.id) return missing();
+  return { file, workspaceId: repo.workspaceId };
+}
+async function checkedRepository(tx: Tx, repositoryId: string, actorId: string, writer: boolean) {
+  const repo = await tx.orm.public.Repository.where({ id: repositoryId }).first();
   if (!repo) return missing();
   // Use the same workspace-first lock order as membership removal.
   const workspace = await tx.orm.public.Workspace.where({ id: repo.workspaceId }).forUpdate().first();
   if (!workspace) return missing();
   const member = await tx.orm.public.WorkspaceMember.where({ workspaceId: repo.workspaceId, userId: actorId }).first();
   if (!member || (writer && member.role === "VIEWER")) throw new VersionError(403, "FORBIDDEN", "Workspace access denied");
-  const file = await tx.orm.public.File.where({ id: fileId }).forUpdate().first();
-  if (!file || file.isDeleted || file.repositoryId !== repo.id) return missing();
-  return { file, workspaceId: repo.workspaceId };
+  return repo;
+}
+function fileMetadata(file: {
+  id: string;
+  name: string;
+  repositoryId: string;
+  folderId: string | null;
+  currentVersionId: string | null;
+  updatedAt: Date;
+}) {
+  const { id, name, repositoryId, folderId, currentVersionId, updatedAt } = file;
+  return { id, name, repositoryId, folderId, currentVersionId, updatedAt };
 }
 function serialize(version: { id: string; fileId: string; versionNumber: number; mimeType: string; sizeBytes: bigint; changeNote: string | null; uploadedById: string; createdAt: Date }, uploader: { id: string; name: string } | null) {
   if (!uploader) throw new Error("Version refers to a missing uploader");
@@ -28,8 +43,49 @@ function serialize(version: { id: string; fileId: string; versionNumber: number;
 export async function getFileForUser(fileId: string, actorId: string) {
   return db.transaction(async tx => {
     const { file } = await checkedFile(tx, fileId, actorId, false);
-    return { id: file.id, name: file.name, repositoryId: file.repositoryId, folderId: file.folderId, currentVersionId: file.currentVersionId, updatedAt: file.updatedAt };
+    return fileMetadata(file);
   });
+}
+export async function listFiles(repositoryId: string, actorId: string) {
+  return db.transaction(async tx => {
+    await checkedRepository(tx, repositoryId, actorId, false);
+    const files = await tx.orm.public.File.where({ repositoryId, isDeleted: false })
+      .orderBy(file => file.updatedAt.desc()).all();
+    return files.map(fileMetadata);
+  });
+}
+export async function renameFile(fileId: string, actorId: string, name: string) {
+  return db.transaction(async tx => {
+    const { file, workspaceId } = await checkedFile(tx, fileId, actorId, true);
+    if (file.name === name) return fileMetadata(file);
+
+    const renamed = await tx.orm.public.File.where({ id: fileId }).update({ name });
+    if (!renamed) return missing();
+    await tx.orm.public.ActivityLog.create({
+      workspaceId, actorId, actionType: "UPDATE", targetType: "FILE", targetId: fileId,
+      details: { previousName: file.name, name },
+    });
+    return fileMetadata(renamed);
+  });
+}
+export async function deleteFile(fileId: string, actorId: string) {
+  await db.transaction(async tx => {
+    const { workspaceId } = await checkedFile(tx, fileId, actorId, true);
+    await tx.orm.public.File.where({ id: fileId }).update({ isDeleted: true });
+    await tx.orm.public.ActivityLog.create({
+      workspaceId, actorId, actionType: "DELETE", targetType: "FILE", targetId: fileId,
+    });
+  });
+}
+export async function readCurrentFileContent(fileId: string, actorId: string) {
+  const { fileName, mimeType, storageKey } = await db.transaction(async tx => {
+    const { file } = await checkedFile(tx, fileId, actorId, false);
+    if (!file.currentVersionId) return missing();
+    const version = await tx.orm.public.FileVersion.where({ id: file.currentVersionId, fileId }).first();
+    if (!version) return missing();
+    return { fileName: file.name, mimeType: version.mimeType, storageKey: version.storageKey };
+  });
+  return { fileName, mimeType, content: await readVersionContentByKey(storageKey) };
 }
 export async function getVersionForUser(versionId: string, actorId: string) {
   return db.transaction(async tx => {
@@ -102,15 +158,9 @@ export async function restoreVersion(versionId: string, actorId: string, baseVer
   });
 }
 
-/** Initial upload bridge until the repository/files team owns the file API. */
 export async function createInitialFile(repositoryId: string, actorId: string, name: string, folderId: string | null, content: Buffer, mimeType: string, changeNote: string | null) {
   async function checkRepository(tx: Tx) {
-    const repo = await tx.orm.public.Repository.where({ id: repositoryId }).first();
-    if (!repo) return missing();
-    const workspace = await tx.orm.public.Workspace.where({ id: repo.workspaceId }).forUpdate().first();
-    if (!workspace) return missing();
-    const member = await tx.orm.public.WorkspaceMember.where({ workspaceId: repo.workspaceId, userId: actorId }).first();
-    if (!member || member.role === "VIEWER") throw new VersionError(403, "FORBIDDEN", "Workspace access denied");
+    const repo = await checkedRepository(tx, repositoryId, actorId, true);
     if (folderId) {
       const folder = await tx.orm.public.Folder.where({ id: folderId, repositoryId }).first();
       if (!folder) throw new VersionError(400, "INVALID_FOLDER", "Folder does not belong to the repository");

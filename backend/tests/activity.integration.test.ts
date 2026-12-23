@@ -1,6 +1,9 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import express from "express";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -108,13 +111,55 @@ test("workspace creation records its owner's membership", async () => {
   }
 });
 
+test("file deletion is visible in workspace activity", async () => {
+  const storage = await mkdtemp(path.join(tmpdir(), "docstack-activity-storage-"));
+  const previousStorage = process.env.DOCSTACK_STORAGE_DIR;
+  process.env.DOCSTACK_STORAGE_DIR = storage;
+  let repositoryId = "";
+  try {
+    const headers = { Cookie: cookies[ids.owner]!, Origin: "http://localhost:5173" };
+    const repoResponse = await fetch(`${base}/api/v1/workspaces/${ids.workspace}/repositories`, {
+      method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Activity integration" }),
+    });
+    assert.equal(repoResponse.status, 201);
+    repositoryId = (await repoResponse.json() as { id: string }).id;
+    const form = new FormData();
+    form.set("file", new Blob(["test document"], { type: "text/plain" }), "activity.txt");
+    const upload = await fetch(`${base}/api/v1/repositories/${repositoryId}/files`, { method: "POST", headers, body: form });
+    assert.equal(upload.status, 201);
+    const { file } = await upload.json() as { file: { id: string } };
+    const deletion = await fetch(`${base}/api/v1/files/${file.id}`, { method: "DELETE", headers });
+    assert.equal(deletion.status, 204);
+    const response = await get(`/api/v1/workspaces/${ids.workspace}/activity?actionType=DELETE`, ids.owner);
+    assert.equal(response.status, 200);
+    const page = await response.json() as { items: Array<{ actionType: string; targetType: string; targetId: string; actor: { id: string } }> };
+    assert.equal(page.items.length, 1);
+    assert.deepEqual({ action: page.items[0]?.actionType, targetType: page.items[0]?.targetType, targetId: page.items[0]?.targetId, actorId: page.items[0]?.actor.id },
+      { action: "DELETE", targetType: "FILE", targetId: file.id, actorId: ids.owner });
+  } finally {
+    if (repositoryId) {
+      const files = await db.orm.public.File.where({ repositoryId }).all();
+      for (const file of files) {
+        await db.orm.public.File.where({ id: file.id }).update({ currentVersionId: null });
+        await db.orm.public.FileVersion.where({ fileId: file.id }).deleteAll();
+        await db.orm.public.File.where({ id: file.id }).delete();
+      }
+      await db.orm.public.Repository.where({ id: repositoryId }).delete();
+    }
+    if (previousStorage === undefined) delete process.env.DOCSTACK_STORAGE_DIR;
+    else process.env.DOCSTACK_STORAGE_DIR = previousStorage;
+    await rm(storage, { recursive: true, force: true });
+  }
+});
+
 test("health, readiness, and combined OpenAPI expose the implemented routes", async () => {
   assert.equal((await get("/health")).status, 200);
   const ready = await get("/ready");
   assert.equal(ready.status, 200);
   assert.deepEqual(await ready.json(), { status: "ok", database: "connected" });
   const spec = await (await get("/api/openapi.json")).json() as { paths: Record<string, unknown>; components: { securitySchemes: Record<string, unknown> } };
-  for (const path of ["/health", "/ready", "/auth/login", "/workspaces", "/workspaces/{workspaceId}/activity", "/workspaces/{workspaceId}/members", "/invitations/accept", "/repositories/{repositoryId}/folders", "/files/{fileId}/versions", "/files/{fileId}/compare"]) assert.ok(spec.paths[path], `missing ${path}`);
+  for (const path of ["/health", "/ready", "/auth/login", "/workspaces", "/workspaces/{workspaceId}/activity", "/workspaces/{workspaceId}/members", "/invitations/accept", "/workspaces/{workspaceId}/repositories", "/repositories/{repositoryId}", "/repositories/{repositoryId}/folders", "/files/{fileId}/versions", "/files/{fileId}/compare"]) assert.ok(spec.paths[path], `missing ${path}`);
   assert.ok(spec.components.securitySchemes.core_sessionCookie);
   const failureApp = express();
   failureApp.get("/ready", readinessHandler(async () => { throw new Error("secret database failure"); }));

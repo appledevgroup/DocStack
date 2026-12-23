@@ -14,6 +14,7 @@ import versionRoutes, { versionErrorHandler } from "./versions/routes.js";
 import { activityRouter, activityErrorHandler } from "./activity/routes.js";
 import { databaseReadiness } from "./operations/readiness.js";
 import { operationsRouter } from "./operations/routes.js";
+import repositoryRoutes from "./routes/repository.routes.js";
 
 const app = express();
 
@@ -39,6 +40,7 @@ app.use(operationsRouter);
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1", workspaceRoutes);
+app.use("/api/v1", repositoryRoutes);
 app.use("/api/v1", folderRoutes);
 app.use("/api/v1", invitationRoutes);
 app.use("/api/v1", activityRouter);

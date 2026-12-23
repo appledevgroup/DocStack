@@ -1,0 +1,342 @@
+openapi: 3.0.3
+
+info:
+  title: DocStack Repositories API
+  version: 1.0.0
+  description: |
+    Create, list and retrieve repositories inside a workspace.
+    All endpoints require a valid session cookie (see the Authentication API).
+    State-changing requests must include the configured frontend Origin.
+
+    Permissions:
+    - Workspace owners and editors can create repositories.
+    - Any workspace member (including viewers) can list and retrieve them.
+    - Users who are not members of the workspace receive 403.
+
+    Creation checks the caller's role and inserts the repository in one
+    transaction that locks the workspace, so a role change or removal that
+    happens at the same moment cannot result in an unauthorized repository.
+
+    The list endpoint returns all repositories in the workspace, newest first.
+    Pagination and filtering are not implemented yet.
+
+servers:
+  - url: http://localhost:5000/api/v1
+    description: Local development server
+
+tags:
+  - name: Repositories
+    description: Repositories within a workspace
+
+paths:
+  /workspaces/{workspaceId}/repositories:
+    post:
+      tags:
+        - Repositories
+      summary: Create a repository in a workspace
+      operationId: createRepository
+      description: |
+        Requires the OWNER or EDITOR role in the workspace.
+        Name is trimmed. Unknown fields are rejected.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OriginHeader'
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRepositoryInput'
+            example:
+              name: Project report
+              description: Drafts and final versions
+      responses:
+        '201':
+          description: Repository created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Repository'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Rejected by CSRF origin validation, or the caller is not a member
+            of the workspace, or the caller is a viewer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                badOrigin:
+                  value:
+                    message: Request origin not allowed
+                notMember:
+                  value:
+                    message: You are not a member of this workspace
+                viewer:
+                  value:
+                    message: You do not have permission to do this
+        '404':
+          $ref: '#/components/responses/WorkspaceNotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    get:
+      tags:
+        - Repositories
+      summary: List the repositories in a workspace
+      operationId: listRepositories
+      description: |
+        Available to any member of the workspace.
+        Returns every repository in the workspace, newest first.
+        Returns an empty array when the workspace has none.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200':
+          description: Repositories in the workspace
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Repository'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotMember'
+        '404':
+          $ref: '#/components/responses/WorkspaceNotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /repositories/{repositoryId}:
+    get:
+      tags:
+        - Repositories
+      summary: Retrieve a repository
+      operationId: getRepository
+      description: |
+        Available to any member of the workspace that contains the repository.
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: repositoryId
+          in: path
+          required: true
+          description: Repository identifier
+          schema:
+            type: string
+            format: uuid
+            example: 5f24db9e-aa5c-4fe0-a384-41d7116aa441
+      responses:
+        '200':
+          description: Repository details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Repository'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotMember'
+        '404':
+          description: Repository not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: Repository not found
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: docstack_session
+      description: |
+        Persistent session token stored in an HttpOnly cookie.
+        Browser requests must include credentials.
+
+  parameters:
+    OriginHeader:
+      name: Origin
+      in: header
+      required: true
+      description: |
+        Must exactly match the backend FRONTEND_ORIGIN configuration.
+        Browsers supply this header automatically for applicable requests.
+        Manual API clients must provide it explicitly.
+      schema:
+        type: string
+        example: http://localhost:5173
+    WorkspaceId:
+      name: workspaceId
+      in: path
+      required: true
+      description: Workspace identifier
+      schema:
+        type: string
+        format: uuid
+        example: 23ac1a18-d080-4158-b751-ba9fcf7ac2d1
+
+  schemas:
+    CreateRepositoryInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Repository name, trimmed before validation
+          example: Project report
+        description:
+          type: string
+          maxLength: 500
+          description: Optional description, trimmed before validation
+          example: Drafts and final versions
+
+    Repository:
+      type: object
+      required:
+        - id
+        - workspaceId
+        - name
+        - description
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 5f24db9e-aa5c-4fe0-a384-41d7116aa441
+        workspaceId:
+          type: string
+          format: uuid
+          example: 23ac1a18-d080-4158-b751-ba9fcf7ac2d1
+        name:
+          type: string
+          example: Project report
+        description:
+          type: string
+          nullable: true
+          description: Null when no description was given
+          example: Drafts and final versions
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-12-22T20:18:52.611Z'
+
+    Error:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+
+    ValidationError:
+      type: object
+      required:
+        - message
+        - errors
+      properties:
+        message:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            required:
+              - field
+              - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+
+  responses:
+    BadRequest:
+      description: Invalid request data or malformed JSON
+      content:
+        application/json:
+          schema:
+            anyOf:
+              - $ref: '#/components/schemas/ValidationError'
+              - $ref: '#/components/schemas/Error'
+          examples:
+            emptyName:
+              value:
+                message: Invalid repository data
+                errors:
+                  - field: name
+                    message: Repository name is required
+            unknownField:
+              value:
+                message: Invalid repository data
+                errors:
+                  - field: ''
+                    message: 'Unrecognized key: "hacker"'
+            malformedJson:
+              value:
+                message: Invalid JSON body
+
+    Unauthorized:
+      description: Missing, invalid, expired or revoked session
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Authentication required
+
+    NotMember:
+      description: The caller is not a member of the workspace
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: You are not a member of this workspace
+
+    WorkspaceNotFound:
+      description: Workspace not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Workspace not found
+
+    PayloadTooLarge:
+      description: Request body exceeds the configured size limit
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Request body is too large
+
+    InternalServerError:
+      description: Unexpected backend error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Internal server error

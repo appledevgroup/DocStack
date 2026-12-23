@@ -98,6 +98,9 @@ test("version lifecycle preserves history, enforces access and rejects simultane
   assert.equal((await stale.json() as { error: { currentVersionId: string } }).error.currentVersionId, v2.id);
   assert.equal((await readdir(storage)).length, 2, "failed update's file should be cleaned up");
   assert.equal(await (await get(`/versions/${v2.id}/download`, ids.viewer)).text(), a.status === 201 ? "second version" : "alternate version");
+  const currentDownload = await get(`/files/${fileId}/download`, ids.viewer);
+  assert.equal(currentDownload.status, 200);
+  assert.equal(await currentDownload.text(), a.status === 201 ? "second version" : "alternate version");
   const history = await get(`/files/${fileId}/versions`, ids.viewer);
   assert.equal(history.status, 200);
   const versions = await history.json() as Array<{ id: string; versionNumber: number; storageKey?: string }>;
@@ -129,4 +132,67 @@ test("version lifecycle preserves history, enforces access and rejects simultane
   await db.orm.public.File.where({ id: fileId }).update({ isDeleted: true });
   assert.equal((await get(`/versions/${v1}`, ids.viewer)).status, 404);
   assert.equal((await get(`/versions/${v1}/download`, ids.viewer)).status, 404);
+});
+
+test("file endpoints respect workspace roles and preserve version records on deletion", async () => {
+  const repositoryFiles = `/repositories/${ids.repo}/files`;
+  const initial = await upload(repositoryFiles, ids.editor, "file contents");
+  assert.equal(initial.status, 201);
+  const { file, version } = await initial.json() as {
+    file: { id: string };
+    version: { id: string };
+  };
+  const filePath = `/files/${file.id}`;
+  const rename = (user: string, name: string) => fetch(base + filePath, {
+    method: "PATCH",
+    headers: { ...headers(user), "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  const remove = (user: string) => fetch(base + filePath, {
+    method: "DELETE",
+    headers: headers(user),
+  });
+
+  assert.equal((await fetch(base + repositoryFiles)).status, 401);
+  assert.equal((await get(repositoryFiles, ids.outsider)).status, 403);
+  assert.equal((await get(`/repositories/${randomUUID()}/files`, ids.viewer)).status, 404);
+  assert.equal((await get(filePath + "/download", ids.outsider)).status, 403);
+  assert.equal((await rename(ids.viewer, "no.txt")).status, 403);
+  assert.equal((await remove(ids.viewer)).status, 403);
+  assert.equal((await remove(ids.outsider)).status, 403);
+  assert.equal((await rename(ids.editor, "../invalid.txt")).status, 400);
+  assert.equal((await rename(ids.editor, "   ")).status, 400);
+  assert.equal((await fetch(base + filePath, { method: "DELETE", headers: { Cookie: cookies[ids.editor]! } })).status, 403);
+
+  const renamed = await rename(ids.editor, "  renamed.txt  ");
+  assert.equal(renamed.status, 200);
+  const metadata = await renamed.json() as Record<string, unknown>;
+  assert.equal(metadata.name, "renamed.txt");
+  assert.equal(metadata.currentVersionId, version.id);
+  assert.equal("storageKey" in metadata, false);
+  assert.equal((await rename(ids.editor, "renamed.txt")).status, 200);
+  assert.deepEqual(await (await get(filePath, ids.viewer)).json(), metadata);
+
+  const listed = await get(repositoryFiles, ids.viewer);
+  assert.equal(listed.status, 200);
+  assert.deepEqual(await listed.json(), [metadata]);
+
+  const download = await get(filePath + "/download", ids.viewer);
+  assert.equal(download.status, 200);
+  assert.match(download.headers.get("content-disposition") ?? "", /^attachment; filename=(renamed\.txt|"renamed\.txt")$/);
+  assert.match(download.headers.get("content-type") ?? "", /^text\/plain/);
+  assert.equal(download.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(download.headers.get("cache-control"), "private, no-store");
+  assert.equal(await download.text(), "file contents");
+
+  const deletions = await Promise.all([remove(ids.editor), remove(ids.owner)]);
+  assert.deepEqual(deletions.map(response => response.status).sort(), [204, 404]);
+  for (const url of [filePath, filePath + "/download", `/versions/${version.id}/download`]) {
+    assert.equal((await get(url, ids.viewer)).status, 404);
+  }
+  assert.deepEqual(await (await get(repositoryFiles, ids.viewer)).json(), []);
+  assert.equal((await db.orm.public.File.where({ id: file.id }).first())?.isDeleted, true);
+  assert.ok(await db.orm.public.FileVersion.where({ id: version.id }).first());
+  const activity = await db.orm.public.ActivityLog.where({ targetType: "FILE", targetId: file.id }).all();
+  assert.deepEqual(activity.map(entry => entry.actionType).sort(), ["DELETE", "UPDATE"]);
 });

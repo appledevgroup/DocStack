@@ -51,15 +51,13 @@ credentials, invitation tokens, and file contents are not returned.
 
 The backend records `MEMBER_ADD` when the owner membership is created or an
 invitation is accepted; the actor for acceptance is the user who accepts.
-Membership removals, role changes, file uploads, new versions, and restores
+Membership removals, role changes, file uploads, new versions, restores, and file deletions
 are already recorded by their feature services. These database writes happen
 in the same transaction as their activity record.
 
-**File-deletion integration:** the file-deletion endpoint is not present in
-current `main`. PR #22 contains a deletion implementation that writes a
-`DELETE` activity in its transaction. When that PR is merged, retain its
-activity write and test it together with this endpoint. Until then, there is
-no file-delete action to log; existing data cannot be backfilled reliably.
+Deleting a file records a `DELETE` activity in the same transaction as the
+soft deletion. Activity recording starts when the relevant feature is deployed;
+actions that happened earlier are not automatically backfilled.
 
 ## Health and readiness
 
@@ -76,10 +74,12 @@ network exposure according to the deployment's needs.
 
 `GET /api/openapi.json` serves one OpenAPI 3.0 document for the endpoints
 currently implemented in this branch: auth, workspaces, memberships,
-invitations, folders, versions, comparison, activity, health, and readiness.
+invitations, repositories, folders, files, versions, comparison, activity,
+health, and readiness.
 The backend loads and combines the feature specifications at startup from
 `docs/core.openapi.yaml`, `docs/auth.openapi.yaml`,
-`docs/version.openapi.yaml`, and `docs/comparison.openapi.yaml`. Include those
+`docs/version.openapi.yaml`, `docs/comparison.openapi.yaml`, and
+`docs/repository.openapi.yaml`. Include those
 files when packaging or deploying the backend. Future features must update the
 relevant spec (or add a spec to the combiner) before they appear in this
 published document. API paths proposed in planning docs are not automatically
