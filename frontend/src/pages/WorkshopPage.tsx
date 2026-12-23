@@ -2,22 +2,29 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import Icon from "../components/Icon";
+import Modal, { NameModal } from "../components/Modal";
 import UploadModal from "../components/UploadModal";
 import { currentWorkspace } from "../data/dashboard";
 import {
   formatSize,
+  idsWithContents,
   workshopRepository,
   type ItemType,
   type RepositoryItem,
 } from "../data/workshop";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
 
-// Uploads are simulated and kept in memory. New folder and the row actions do
+// Uploads are simulated, and all changes are kept in memory. Download does
 // nothing yet. All of them will call the files API once it is wired up.
 
 type Filter = "all" | ItemType;
 
 type MenuState = { item: RepositoryItem; top: number; left: number; trigger: HTMLButtonElement } | null;
+
+type DialogState =
+  | { kind: "new-folder" }
+  | { kind: "rename" | "delete"; item: RepositoryItem }
+  | null;
 
 const MENU_WIDTH = 192;
 
@@ -35,12 +42,13 @@ function iconFor(type: ItemType) {
 }
 
 export default function WorkshopPage() {
-  const { items, addFile } = useWorkshopItems();
+  const { items, addFile, addFolder, renameItem, deleteItem } = useWorkshopItems();
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [chosenFilter, setFilter] = useState<Filter>("all");
   const [menu, setMenu] = useState<MenuState>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [dialog, setDialog] = useState<DialogState>(null);
 
   const requestedFolder = searchParams.get("folder");
   const currentFolder =
@@ -66,6 +74,9 @@ export default function WorkshopPage() {
     { value: "Folder", label: "Folders" },
   ];
 
+  // Deleting or renaming the last file of a type removes that type's filter.
+  const filter = filters.some((option) => option.value === chosenFilter) ? chosenFilter : "all";
+
   const term = query.trim().toLowerCase();
   const visibleItems = folderItems
     .filter((item) => filter === "all" || item.type === filter)
@@ -89,6 +100,23 @@ export default function WorkshopPage() {
     addFile(file, currentFolder?.id ?? null);
     // An active search or filter could hide the new file.
     clearFilters();
+  }
+
+  function handleNewFolder(name: string) {
+    addFolder(name, currentFolder?.id ?? null);
+    clearFilters();
+    setDialog(null);
+  }
+
+  function handleRename(item: RepositoryItem, name: string) {
+    renameItem(item.id, name);
+    clearFilters();
+    setDialog(null);
+  }
+
+  function handleDelete(item: RepositoryItem) {
+    deleteItem(item.id);
+    setDialog(null);
   }
 
   return (
@@ -152,7 +180,7 @@ export default function WorkshopPage() {
           </div>
 
           <div className="flex shrink-0 items-center gap-3">
-            <button type="button" className={buttonSecondary}>
+            <button type="button" onClick={() => setDialog({ kind: "new-folder" })} className={buttonSecondary}>
               <Icon name="create_new_folder" className="text-[18px]" />
               New folder
             </button>
@@ -265,7 +293,48 @@ export default function WorkshopPage() {
       </main>
 
       {menu && (
-        <RowMenu menu={menu} onClose={() => setMenu(null)} />
+        <RowMenu
+          menu={menu}
+          onClose={() => setMenu(null)}
+          onRename={() => setDialog({ kind: "rename", item: menu.item })}
+          onDelete={() => setDialog({ kind: "delete", item: menu.item })}
+        />
+      )}
+
+      {dialog?.kind === "new-folder" && (
+        <NameModal
+          title="New folder"
+          label="Folder name"
+          submitLabel="Create folder"
+          onSubmit={handleNewFolder}
+          onClose={() => setDialog(null)}
+        />
+      )}
+
+      {dialog?.kind === "rename" && (
+        <NameModal
+          title={dialog.item.type === "Folder" ? "Rename folder" : "Rename file"}
+          label="New name"
+          submitLabel="Rename"
+          initialName={dialog.item.name}
+          keepExtension={dialog.item.type !== "Folder"}
+          onSubmit={(name) => handleRename(dialog.item, name)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+
+      {dialog?.kind === "delete" && (
+        <Modal
+          title={dialog.item.type === "Folder" ? "Delete folder?" : "Delete file?"}
+          submitLabel="Delete"
+          danger
+          onSubmit={() => handleDelete(dialog.item)}
+          onClose={() => setDialog(null)}
+        >
+          <p className="text-body text-on-surface-muted [overflow-wrap:anywhere]">
+            {deleteMessage(dialog.item, idsWithContents(items, dialog.item.id).size - 1)}
+          </p>
+        </Modal>
       )}
 
       {uploadOpen && (
@@ -277,6 +346,12 @@ export default function WorkshopPage() {
       )}
     </AppLayout>
   );
+}
+
+function deleteMessage(item: RepositoryItem, contentCount: number) {
+  if (contentCount === 0) return `“${item.name}” will be deleted.`;
+  const contents = contentCount === 1 ? "the 1 item" : `all ${contentCount} items`;
+  return `“${item.name}” and ${contents} inside it will be deleted.`;
 }
 
 function ItemRow({
@@ -360,11 +435,22 @@ function ItemRow({
 function RowMenu({
   menu,
   onClose,
+  onRename,
+  onDelete,
 }: {
   menu: NonNullable<MenuState>;
   onClose: () => void;
+  onRename: () => void;
+  onDelete: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+
+  function choose(action: () => void) {
+    onClose();
+    // The dialog returns focus here when it closes.
+    menu.trigger.focus();
+    action();
+  }
 
   useEffect(() => {
     ref.current?.querySelector<HTMLButtonElement>("button")?.focus();
@@ -411,7 +497,7 @@ function RowMenu({
           Download
         </button>
       )}
-      <button type="button" role="menuitem" onClick={onClose} className={itemClass}>
+      <button type="button" role="menuitem" onClick={() => choose(onRename)} className={itemClass}>
         <Icon name="edit" className="text-[18px] text-on-surface-muted" />
         Rename
       </button>
@@ -419,7 +505,7 @@ function RowMenu({
       <button
         type="button"
         role="menuitem"
-        onClick={onClose}
+        onClick={() => choose(onDelete)}
         className={`${itemClass} text-danger hover:bg-danger-container/50 focus-visible:bg-danger-container/50`}
       >
         <Icon name="delete" className="text-[18px]" />

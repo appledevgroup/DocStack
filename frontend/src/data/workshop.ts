@@ -73,6 +73,18 @@ export const workshopItems: RepositoryItem[] = [
 /** The initial files only (no folders). Use useWorkshopItems for the live list. */
 export const files = workshopItems.filter((item) => item.type !== "Folder");
 
+/** The ids of an item and, for a folder, of everything inside it at any depth. */
+export function idsWithContents(items: RepositoryItem[], id: string): Set<string> {
+  const ids = new Set([id]);
+  // Adding to a Set while looping over it also visits the new entries.
+  for (const parentId of ids) {
+    for (const item of items) {
+      if (item.parentId === parentId) ids.add(item.id);
+    }
+  }
+  return ids;
+}
+
 export function fileTypeOf(fileName: string): ItemType {
   const dot = fileName.lastIndexOf(".");
   return dot > 0 && dot < fileName.length - 1 ? fileName.slice(dot + 1).toUpperCase() : "FILE";
