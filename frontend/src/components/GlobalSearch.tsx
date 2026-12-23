@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "./Icon";
 import VersionBadge from "./VersionBadge";
-import { getDocuments, getRepositories } from "../data/dashboard";
+import { getDocuments } from "../data/dashboard";
+import { useRepositories } from "../data/RepositoriesContext";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
 
 const resultClass =
@@ -11,6 +12,7 @@ const resultLinkClass = `${resultClass} hover:bg-surface-elevated focus-visible:
 
 export default function GlobalSearch({ workspaceName }: { workspaceName: string }) {
   const { files } = useWorkshopItems();
+  const { repositories } = useRepositories();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -35,7 +37,7 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
       doc.name.toLowerCase().includes(term)
       || doc.repository.toLowerCase().includes(term)
   );
-  const matchingRepositories = getRepositories(files).filter((repo) =>
+  const matchingRepositories = repositories.filter((repo) =>
     repo.name.toLowerCase().includes(term)
   );
   const hasResults = matchingDocuments.length > 0 || matchingRepositories.length > 0;
@@ -63,8 +65,7 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
           }
         }}
         aria-label={`Search documents and repositories in ${workspaceName}`}
-        aria-expanded={open}
-        aria-controls={resultsId}
+        aria-controls={open ? resultsId : undefined}
         placeholder="Search documents, repositories…"
         autoComplete="off"
         className="w-full rounded-full border border-outline bg-surface-elevated py-2 pl-10 pr-4 text-body text-on-surface placeholder:text-on-surface-muted/70 focus:border-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"

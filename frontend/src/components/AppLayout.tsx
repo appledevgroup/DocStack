@@ -8,13 +8,11 @@ type NavItem = {
   label: string;
   icon: string;
   to?: string;
-  /** Pages under this prefix highlight the item even if it has no link yet. */
-  activePrefix?: string;
 };
 
 const navItems: NavItem[] = [
   { label: "Overview", icon: "home", to: "/" },
-  { label: "Repositories", icon: "folder", activePrefix: "/repositories" },
+  { label: "Repositories", icon: "folder", to: "/repositories" },
   { label: "Activity", icon: "monitoring" },
 ];
 
@@ -46,8 +44,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen bg-canvas font-body text-on-canvas">
       <aside
         id="app-sidebar"
-        className={`fixed inset-y-0 left-0 z-40 flex w-60 flex-col justify-between border-r border-outline bg-canvas transition-transform duration-200 lg:static lg:translate-x-0 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        className={`fixed inset-y-0 left-0 z-40 flex w-60 flex-col justify-between border-r border-outline bg-canvas transition-[translate,visibility] duration-200 lg:visible lg:static lg:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : "invisible -translate-x-full"
         }`}
       >
         <div className="flex flex-col">
@@ -92,7 +90,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <NavLink
                   key={item.label}
                   to={item.to}
-                  end
+                  end={item.to === "/"}
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-full border px-4 py-2.5 text-label transition-colors duration-150 ${focusRing} ${
                       isActive
@@ -104,15 +102,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   <Icon name={item.icon} className="text-[20px] text-secondary" />
                   {item.label}
                 </NavLink>
-              ) : item.activePrefix && location.pathname.startsWith(item.activePrefix) ? (
-                <span
-                  key={item.label}
-                  aria-current="page"
-                  className={`flex items-center gap-3 rounded-full border px-4 py-2.5 text-label ${activeNavClass}`}
-                >
-                  <Icon name={item.icon} className="text-[20px] text-secondary" />
-                  {item.label}
-                </span>
               ) : (
                 <span
                   key={item.label}

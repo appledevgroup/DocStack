@@ -66,13 +66,12 @@ export default function HomePage() {
             Top repositories
           </h2>
           <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3">
-            {getRepositories(files).slice(0, TOP_REPOSITORY_COUNT).map((repo, index) => (
+            {getRepositories(files).slice(0, TOP_REPOSITORY_COUNT).map((repo) => (
               <RepositoryCard
                 key={repo.name}
                 name={repo.name}
                 fileCount={repo.fileCount}
                 path={repo.path}
-                tone={index % 2 === 0 ? "primary" : "secondary"}
               />
             ))}
           </div>
