@@ -480,6 +480,28 @@ function RowMenu({
     action();
   }
 
+  function onMenuKeyDown(event: React.KeyboardEvent) {
+    if (event.key === "Tab") {
+      // Tab leaves the menu, moving on from the button that opened it.
+      menu.trigger.focus();
+      onClose();
+      return;
+    }
+
+    const items = Array.from(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    // -1 when the menu itself has focus.
+    const current = items.findIndex((item) => item === document.activeElement);
+    let next: number;
+    if (event.key === "ArrowDown") next = (current + 1) % items.length;
+    else if (event.key === "ArrowUp") next = current <= 0 ? items.length - 1 : current - 1;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = items.length - 1;
+    else return;
+
+    event.preventDefault();
+    items[next]?.focus();
+  }
+
   // Keep the whole menu on screen when it opens near an edge.
   useLayoutEffect(() => {
     const element = ref.current;
@@ -492,7 +514,7 @@ function RowMenu({
 
   useEffect(() => {
     // Focusing an action can highlight it, so with a mouse focus the menu itself.
-    // Tab then moves to the first action.
+    // The arrow keys then move into the actions.
     const firstAction = ref.current?.querySelector<HTMLButtonElement>("button");
     (menu.focusFirst ? firstAction : ref.current)?.focus();
 
@@ -529,25 +551,27 @@ function RowMenu({
       ref={ref}
       role="menu"
       tabIndex={-1}
+      onKeyDown={onMenuKeyDown}
       onContextMenu={(event) => event.preventDefault()}
       aria-label={`Actions for ${menu.item.name}`}
       style={{ top: menu.top, left: menu.left, width: MENU_WIDTH }}
       className="fixed z-50 rounded-2xl border border-outline bg-surface-elevated p-1.5 shadow-lg focus:outline-none"
     >
       {menu.item.type !== "Folder" && (
-        <button type="button" role="menuitem" onClick={onClose} className={itemClass}>
+        <button type="button" role="menuitem" tabIndex={-1} onClick={onClose} className={itemClass}>
           <Icon name="download" className="text-[18px] text-on-surface-muted" />
           Download
         </button>
       )}
-      <button type="button" role="menuitem" onClick={() => choose(onRename)} className={itemClass}>
+      <button type="button" role="menuitem" tabIndex={-1} onClick={() => choose(onRename)} className={itemClass}>
         <Icon name="edit" className="text-[18px] text-on-surface-muted" />
         Rename
       </button>
-      <div className="my-1 border-t border-outline" />
+      <div role="separator" className="my-1 border-t border-outline" />
       <button
         type="button"
         role="menuitem"
+        tabIndex={-1}
         onClick={() => choose(onDelete)}
         className={`${itemClass} text-danger hover:bg-danger-container/50 focus-visible:bg-danger-container/50`}
       >
