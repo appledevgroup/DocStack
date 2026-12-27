@@ -1,10 +1,12 @@
-
 import { Navigate, Route, Routes } from "react-router-dom";
 import AuthPage from "./pages/AuthPage";
 import HomePage from "./pages/HomePage";
 import RepositoriesPage from "./pages/RepositoriesPage";
 import WorkshopPage from "./pages/WorkshopPage";
+import InvitePage from "./pages/InvitePage";
 import FilePage from "./pages/FilePage";
+import MembersPage from "./pages/MembersPage";
+import ActivityPage from "./pages/ActivityPage";
 
 export default function App() {
   return (
@@ -16,17 +18,20 @@ export default function App() {
       <Route path="/repositories" element={<RepositoriesPage />} />
 
       <Route
-        path="/repositories/workshop"
+        path="/repositories/:repoId"
         element={<WorkshopPage />}
       />
 
       <Route
-        path="/repositories/workshop/files/event-proposal"
+        path="/repositories/:repoId/files/:fileId"
         element={<FilePage />}
       />
 
+      <Route path="/members" element={<MembersPage />} />
+      <Route path="/activity" element={<ActivityPage />} />
+
+      <Route path="/invitations/accept" element={<InvitePage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
-

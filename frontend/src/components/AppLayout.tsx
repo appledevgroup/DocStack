@@ -1,8 +1,12 @@
+import Dropdown from "./Dropdown";
+import { roleLabels } from "../data/team";
+import { useWorkspace } from "../data/WorkspaceContext";
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation, useSearchParams } from "react-router-dom";
+import Status from "./Status";
 import Icon from "./Icon";
 import GlobalSearch from "./GlobalSearch";
-import { currentUser, currentWorkspace, notifications } from "../data/dashboard";
+import { currentUser, notifications } from "../data/dashboard";
 
 type NavItem = {
   label: string;
@@ -13,7 +17,7 @@ type NavItem = {
 const navItems: NavItem[] = [
   { label: "Overview", icon: "home", to: "/" },
   { label: "Repositories", icon: "folder", to: "/repositories" },
-  { label: "Activity", icon: "monitoring" },
+  { label: "Activity", icon: "monitoring", to: "/activity" },
 ];
 
 const activeNavClass = "border-secondary-border bg-secondary-container text-on-secondary-container";
@@ -23,8 +27,12 @@ const focusRing =
 
 /** Sidebar + top header shell for signed-in pages. */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const { workspaces, current, select } = useWorkspace();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  // Preview only: add ?state=loading or ?state=error to any page.
+  const preview = params.get("state");
 
   // Close the mobile drawer whenever the route changes.
   useEffect(() => setSidebarOpen(false), [location.pathname]);
@@ -69,17 +77,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="mx-4 border-t border-outline" />
 
           <div className="px-4 py-4">
-            <div className="flex w-full items-center justify-between gap-2 rounded-2xl border border-outline bg-surface px-3.5 py-2.5">
-              <div className="flex flex-col">
-                <span className="text-label leading-tight text-on-surface">
-                  {currentWorkspace.name}
-                </span>
-                <span className="text-label-sm text-on-surface-muted">
-                  Workspace · {currentWorkspace.role}
-                </span>
-              </div>
-              <Icon name="expand_more" className="text-[18px] text-on-surface-muted" />
-            </div>
+            <Dropdown label="Switch workspace" value={current.id} onChange={select}
+              options={workspaces.map((w) => ({ value: w.id, label: w.name, hint: roleLabels[w.role] }))} />
           </div>
 
           <div className="mx-4 mb-3 border-t border-outline" />
@@ -118,8 +117,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="flex flex-col gap-1 border-t border-outline p-4">
+          <Link to="/members" className={`flex items-center gap-3 rounded-lg px-3 py-2 text-body text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface ${focusRing}`}>
+            <Icon name="group" className="text-[18px]" />
+            Members & access
+          </Link>
           {[
-            { label: "Members & access", icon: "group" },
             { label: "Workspace settings", icon: "settings" },
           ].map((item) => (
             <span
@@ -156,7 +158,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             >
               <Icon name="menu" className="text-[22px]" />
             </button>
-            <GlobalSearch workspaceName={currentWorkspace.name} />
+            <GlobalSearch workspaceName={current.name} />
           </div>
 
           <div className="flex items-center gap-3">
@@ -171,7 +173,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        {children}
+        <Status loading={preview === "loading"} error={preview === "error" ? "Could not load this page. Check your connection." : undefined} onRetry={() => setParams({})}>
+          {children}
+        </Status>
       </div>
     </div>
   );
@@ -179,7 +183,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
 function NotificationsMenu() {
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState(notifications);
+  const [all, setItems] = useState(notifications);
+  const { current } = useWorkspace();
+  const items = current.id === "w1" ? all : [];
   const ref = useRef<HTMLDivElement>(null);
   const unread = items.filter((item) => !item.read).length;
 

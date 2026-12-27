@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "./Icon";
 import VersionBadge from "./VersionBadge";
-import { getDocuments } from "../data/dashboard";
 import { useRepositories } from "../data/RepositoriesContext";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
 
@@ -32,7 +31,10 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
   }, [open]);
 
   const term = query.trim().toLowerCase();
-  const matchingDocuments = getDocuments(files).filter(
+  const matchingDocuments = files.map((file) => {
+    const repo = repositories.find((r) => r.slug === (file.repo ?? "workshop"));
+    return { id: file.id, name: file.name, repository: repo?.name ?? "", version: file.version ?? 1, path: `/repositories/${file.repo ?? "workshop"}/files/${file.id}` };
+  }).filter(
     (doc) =>
       doc.name.toLowerCase().includes(term)
       || doc.repository.toLowerCase().includes(term)

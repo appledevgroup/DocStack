@@ -1,17 +1,17 @@
+import { useWorkspace } from "../data/WorkspaceContext";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import Icon from "../components/Icon";
 import Modal, { NameModal } from "../components/Modal";
 import UploadModal from "../components/UploadModal";
-import { currentWorkspace } from "../data/dashboard";
 import {
   formatSize,
   idsWithContents,
-  workshopRepository,
   type ItemType,
   type RepositoryItem,
 } from "../data/workshop";
+import { useRepositories } from "../data/RepositoriesContext";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
 
 // Uploads are simulated, and all changes are kept in memory. Download does
@@ -50,8 +50,23 @@ function iconFor(type: ItemType) {
   return { name: "description", className: "text-on-canvas", filled: true };
 }
 
-export default function WorkshopPage() {
-  const { items, addFile, addFolder, renameItem, deleteItem } = useWorkshopItems();
+export default function RepositoryPage() {
+  const { repoId } = useParams();
+  const { repositories } = useRepositories();
+  const repository = repositories.find((repo) => repo.slug === encodeURIComponent(repoId ?? ""));
+  if (!repository)
+    return (
+      <AppLayout>
+        <p className="p-8 text-body">This repository is not in this workspace. <Link to="/repositories" className="text-primary underline">See all repositories</Link></p>
+      </AppLayout>
+    );
+  return <RepositoryContents key={repository.path} repository={repository} />;
+}
+
+function RepositoryContents({ repository }: { repository: { name: string; description: string; slug: string; path: string } }) {
+  const { current, canEdit } = useWorkspace();
+  const { items: allItems, addFile, addFolder, renameItem, deleteItem } = useWorkshopItems();
+  const items = allItems.filter((item) => (item.repo ?? "workshop") === repository.slug);
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState("");
   const [chosenFilter, setFilter] = useState<Filter>("all");
@@ -70,8 +85,8 @@ export default function WorkshopPage() {
     folder = items.find((item) => item.id === folder!.parentId) ?? null;
   }
 
-  const locationName = currentFolder?.name ?? workshopRepository.name;
-  const locationLabel = [workshopRepository.name, ...trail.map((folder) => folder.name)].join(" / ");
+  const locationName = currentFolder?.name ?? repository.name;
+  const locationLabel = [repository.name, ...trail.map((folder) => folder.name)].join(" / ");
 
   const folderItems = items.filter((item) => item.parentId === (currentFolder?.id ?? null));
   const fileTypes = Array.from(
@@ -106,13 +121,13 @@ export default function WorkshopPage() {
   }
 
   function handleUpload(file: File) {
-    addFile(file, currentFolder?.id ?? null);
+    addFile(file, currentFolder?.id ?? null, repository.slug);
     // An active search or filter could hide the new file.
     clearFilters();
   }
 
   function handleNewFolder(name: string) {
-    addFolder(name, currentFolder?.id ?? null);
+    addFolder(name, currentFolder?.id ?? null, repository.slug);
     clearFilters();
     setDialog(null);
   }
@@ -135,7 +150,7 @@ export default function WorkshopPage() {
           <ol className="flex flex-wrap items-center gap-2 text-body text-on-surface-muted">
             <li>
               <Link to="/" className="rounded px-1 hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
-                {currentWorkspace.name}
+                {current.name}
               </Link>
             </li>
             <li aria-hidden="true">/</li>
@@ -144,7 +159,7 @@ export default function WorkshopPage() {
             <li>
               {trail.length === 0 ? (
                 <span aria-current="page" className="px-1 font-medium text-on-surface">
-                  {workshopRepository.name}
+                  {repository.name}
                 </span>
               ) : (
                 <button
@@ -152,7 +167,7 @@ export default function WorkshopPage() {
                   onClick={() => openFolder(null)}
                   className="rounded px-1 font-medium text-on-surface hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
                 >
-                  {workshopRepository.name}
+                  {repository.name}
                 </button>
               )}
             </li>
@@ -184,11 +199,11 @@ export default function WorkshopPage() {
               <h1 className="truncate font-display text-[28px] leading-9 text-on-canvas">{locationName}</h1>
             </div>
             <p className="text-body text-on-surface-muted">
-              {currentFolder ? `Folder in ${workshopRepository.name}` : workshopRepository.description}
+              {currentFolder ? `Folder in ${repository.name}` : repository.description}
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3">
+          <div className={canEdit ? "flex shrink-0 items-center gap-3" : "hidden"}>
             <button type="button" onClick={() => setDialog({ kind: "new-folder" })} className={buttonSecondary}>
               <Icon name="create_new_folder" className="text-[18px]" />
               New folder
@@ -240,7 +255,7 @@ export default function WorkshopPage() {
             icon="folder_open"
             title={currentFolder ? "This folder is empty" : "This repository is empty"}
             message={`Upload your first document to start tracking versions in ${locationLabel}.`}
-            action={
+            action={canEdit &&
               <button type="button" onClick={() => setUploadOpen(true)} className={buttonPrimary}>
                 <Icon name="upload_file" className="text-[18px]" />
                 Upload a file
@@ -281,6 +296,7 @@ export default function WorkshopPage() {
               <tbody className="divide-y divide-outline">
                 {visibleItems.map((item) => (
                   <ItemRow
+                    canEdit={canEdit}
                     key={item.id}
                     item={item}
                     onOpenFolder={openFolder}
@@ -369,10 +385,12 @@ function deleteMessage(item: RepositoryItem, contentCount: number) {
 }
 
 function ItemRow({
+  canEdit,
   item,
   onOpenFolder,
   onOpenMenu,
 }: {
+  canEdit: boolean;
   item: RepositoryItem;
   onOpenFolder: (id: string) => void;
   /** Opens at the pointer when given, otherwise below the trigger. */
@@ -405,7 +423,7 @@ function ItemRow({
   return (
     <tr
       onContextMenu={(event) => {
-        if (!menuButtonRef.current) return;
+        if (!canEdit || !menuButtonRef.current) return;
         event.preventDefault();
         onOpenMenu(menuButtonRef.current, { pointer: { x: event.clientX, y: event.clientY } });
       }}
@@ -416,12 +434,10 @@ function ItemRow({
           <button type="button" onClick={() => onOpenFolder(item.id)} className={nameClass}>
             {nameContent}
           </button>
-        ) : item.path ? (
-          <Link to={item.path} className={nameClass}>
+        ) : (
+          <Link to={`/repositories/${item.repo ?? "workshop"}/files/${item.id}`} className={nameClass}>
             {nameContent}
           </Link>
-        ) : (
-          <span className="flex min-w-0 items-center gap-3">{nameContent}</span>
         )}
       </td>
       <td className="hidden px-4 py-3.5 text-label-md text-on-surface-muted sm:table-cell">
@@ -445,6 +461,7 @@ function ItemRow({
       </td>
       <td className="px-2 py-3.5 text-right sm:px-4">
         <button
+          hidden={!canEdit}
           ref={menuButtonRef}
           type="button"
           aria-label={`More actions for ${item.name}`}
@@ -557,12 +574,6 @@ function RowMenu({
       style={{ top: menu.top, left: menu.left, width: MENU_WIDTH }}
       className="fixed z-50 rounded-2xl border border-outline bg-surface-elevated p-1.5 shadow-lg focus:outline-none"
     >
-      {menu.item.type !== "Folder" && (
-        <button type="button" role="menuitem" tabIndex={-1} onClick={onClose} className={itemClass}>
-          <Icon name="download" className="text-[18px] text-on-surface-muted" />
-          Download
-        </button>
-      )}
       <button type="button" role="menuitem" tabIndex={-1} onClick={() => choose(onRename)} className={itemClass}>
         <Icon name="edit" className="text-[18px] text-on-surface-muted" />
         Rename

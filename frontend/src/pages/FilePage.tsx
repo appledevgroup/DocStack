@@ -1,136 +1,106 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { currentWorkspace } from "../data/dashboard";
+import { Link, useParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
-import Icon from "../components/Icon";
-import VersionHistory, { versions } from "../components/VersionHistory";
+import CompareView from "../components/CompareView";
+import VersionHistory from "../components/VersionHistory";
+import { useWorkspace } from "../data/WorkspaceContext";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
-import { formatSize, workshopRepository } from "../data/workshop";
+import { formatSize } from "../data/workshop";
 
-const current = versions.find((entry) => entry.current) ?? versions[0];
+const button = "rounded-full border border-outline px-4 py-2 text-label hover:bg-surface-elevated disabled:opacity-50";
 
 export default function FilePage() {
-  const { files } = useWorkshopItems();
+  const { fileId, repoId = "workshop" } = useParams();
+  const { files, historyOf, addVersion, restoreVersion } = useWorkshopItems();
+  const { canEdit } = useWorkspace();
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [comparing, setComparing] = useState(false);
+  const [error, setError] = useState("");
 
-  // This route belongs to the proposal even when its display name changes.
-  const file = files.find((item) => item.id === "event-proposal");
-  const [selected, setSelected] = useState(current.version);
-  const preview = versions.find((entry) => entry.version === selected) ?? current;
+  const file = files.find((item) => item.id === fileId);
+  const history = file ? historyOf(file) : [];
+  const current = history[0];
+  const selected = history.find((v) => v.version === chosen) ?? current;
+  const comparable = selected !== current && selected?.content !== undefined && current?.content !== undefined;
+
+  function download() {
+    const blob = selected.blob ?? new Blob([selected.content ?? ""], { type: "text/plain" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = file!.name;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  async function upload(input: HTMLInputElement) {
+    const next = input.files?.[0];
+    input.value = "";
+    if (!next || !file) return;
+    const extension = (name: string) => name.split(".").pop()?.toLowerCase();
+    if (extension(next.name) !== extension(file.name)) {
+      setError(`Choose a .${extension(file.name)} file to add a new version.`);
+      return;
+    }
+    try {
+      await addVersion(file.id, next);
+      setError("");
+      setChosen(null);
+    } catch {
+      setError("Could not read that file. Try again.");
+    }
+  }
 
   return (
     <AppLayout>
-      <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-6 sm:px-8 sm:py-8">
-        <Link
-          to={workshopRepository.path}
-          className="inline-flex items-center gap-2 rounded-md text-label text-on-surface-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-secondary"
-        >
-          <Icon name="arrow_back" className="text-[18px]" />
-          Back to Workshop
-        </Link>
-
+      <main className="mx-auto flex w-full min-w-0 max-w-6xl flex-1 flex-col gap-5 px-4 py-8 sm:px-8">
+        <Link to={`/repositories/${repoId}`} className="text-label text-on-surface-muted hover:text-primary">Back to repository</Link>
         {!file ? (
-          <section className="mt-6 rounded-2xl border border-outline bg-surface p-8 text-center">
-            <h1 className="font-display text-headline">File unavailable</h1>
-            <p className="mt-2 text-body text-on-surface-muted">
-              This file is no longer in Workshop.
-            </p>
-          </section>
+          <p>This file is not available in this workspace.</p>
         ) : (
           <>
-            <header className="mb-6 flex flex-wrap items-center justify-between gap-5 border-b border-outline pb-6 pt-5">
-              <div className="min-w-0 text-body text-on-surface-muted">
-                <div className="mb-2 flex flex-wrap items-center gap-3 text-on-surface">
-                  <h1 className="flex min-w-0 items-center gap-2 font-display text-[26px] leading-tight [overflow-wrap:anywhere] sm:text-[30px]">
-                    <Icon name="description" filled className="shrink-0 text-[26px]" />
-                    <span className="min-w-0">{file.name}</span>
-                  </h1>
-                  <span className="rounded-full bg-secondary-container px-3 py-1 font-mono text-xs text-on-secondary-container">
-                    v{current.version} · Current
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap gap-x-4 gap-y-1 [overflow-wrap:anywhere]">
-                  <span>Location: {currentWorkspace.name} / {workshopRepository.name}</span>
-                  <span>Type: {file.type}</span>
-                  <span>Size: {formatSize(file.sizeBytes)}</span>
-                </div>
-
-                <p className="mt-1">
-                  Updated: {file.updatedAt} by {file.updatedBy}
+            <header className="flex flex-wrap items-center justify-between gap-4 border-b border-outline pb-5">
+              <div className="min-w-0">
+                <h1 className="font-display text-[28px] [overflow-wrap:anywhere]">{file.name}</h1>
+                <p className="text-body text-on-surface-muted">
+                  {file.type}, {formatSize(file.sizeBytes)}, v{current.version}. Updated {file.updatedAt} by {file.updatedBy}.
                 </p>
               </div>
-
-              <a
-                download={file.name}
-                href={`data:text/plain;charset=utf-8,${encodeURIComponent(current.content)}`}
-                className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-label text-on-primary hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <Icon name="download" className="text-[18px]" />
-                Download current version
-              </a>
+              {canEdit && (
+                <label className="cursor-pointer rounded-full bg-primary px-5 py-2.5 text-label text-on-primary focus-within:outline-2">
+                  Upload new version
+                  <input type="file" className="sr-only" onChange={(e) => upload(e.currentTarget)} />
+                </label>
+              )}
             </header>
+            {error && <p role="alert" className="text-body text-danger">{error}</p>}
 
-            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(19rem,1fr)]">
-              <section
-                aria-labelledby="preview-title"
-                className="min-w-0 overflow-hidden rounded-2xl border border-outline bg-surface"
-              >
-                <div className="flex flex-wrap items-center gap-3 border-b border-outline-subtle bg-linear-to-r from-secondary-container/35 to-surface px-4 py-4 sm:px-6">
-                  <h2 id="preview-title" className="text-title">
-                    Document Preview
-                  </h2>
-
-                  <span
-                    role="status"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-secondary-border bg-secondary-container px-3 py-1 text-label-md text-on-secondary-container"
-                  >
-                    <Icon name="visibility" className="text-[16px]" />
-                    Viewing v{preview.version}
-                  </span>
-
-                  <span className="ml-auto text-xs text-on-surface-muted">
-                    UTF-8 Plain Text
-                  </span>
-                </div>
-
-                <pre className="whitespace-pre-wrap px-4 py-6 font-mono text-sm leading-7 text-on-surface [overflow-wrap:anywhere] sm:p-6">{preview.content.split("\n").map((line, index, lines) => (
-                  <span key={index} className="flex">
-                    <span
-                      aria-hidden="true"
-                      className="mr-4 w-5 shrink-0 select-none text-right text-on-surface-muted"
-                    >
-                      {index + 1}
-                    </span>
-                    <span className="min-w-0">
-                      {line}{index < lines.length - 1 ? "\n" : ""}
-                    </span>
-                  </span>
-                ))}</pre>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-subtle px-4 py-3 text-label-md text-on-surface-muted sm:px-6">
-                  <span>{preview.date}</span>
-
-                  {preview.current ? (
-                    <span className="inline-flex items-center gap-1.5 text-primary">
-                      <Icon name="check_circle" className="text-[16px]" />
-                      Current version
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setSelected(current.version)}
-                      className="rounded-md py-1 text-label text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-                    >
-                      View current version (v{current.version})
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(18rem,1fr)]">
+              <section aria-label="Preview" className="min-w-0 rounded-2xl border border-outline bg-surface">
+                <div className="flex flex-wrap items-center gap-2 border-b border-outline p-4">
+                  <h2 className="mr-auto text-title">Version {selected.version}</h2>
+                  <button type="button" className={button} disabled={!selected.blob && selected.content === undefined} onClick={download}>Download</button>
+                  {comparable && (
+                    <button type="button" className={button} aria-pressed={comparing} onClick={() => setComparing(!comparing)}>
+                      {comparing ? "Close comparison" : "Compare with current"}
+                    </button>
+                  )}
+                  {canEdit && selected !== current && (
+                    <button type="button" className={button} onClick={() => { restoreVersion(file.id, selected.version); setChosen(null); setComparing(false); }}>
+                      Restore as new version
                     </button>
                   )}
                 </div>
+                {comparing && comparable ? (
+                  <CompareView from={{ version: selected.version, content: selected.content! }} to={{ version: current.version, content: current.content! }} />
+                ) : selected.content !== undefined ? (
+                  <pre className="whitespace-pre-wrap p-5 font-mono text-sm leading-7 [overflow-wrap:anywhere]">{selected.content}</pre>
+                ) : (
+                  <p className="p-5 text-body text-on-surface-muted">
+                    No preview or comparison for this file. {selected.blob ? "Download it to read it." : "This sample file has no contents to download."}
+                  </p>
+                )}
               </section>
-
-              <VersionHistory
-                selectedVersion={preview.version}
-                onVersionSelect={setSelected}
-              />
+              <VersionHistory versions={history} selectedVersion={selected.version} onVersionSelect={setChosen} />
             </div>
           </>
         )}

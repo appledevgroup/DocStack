@@ -6,6 +6,9 @@ export type ItemType = string;
 
 export type RepositoryItem = {
   id: string;
+  /** Defaults: workspace "w1", repository "workshop". */
+  workspaceId?: string;
+  repo?: string;
   name: string;
   type: ItemType;
   /** Folder this item is in; null for the repository root. */

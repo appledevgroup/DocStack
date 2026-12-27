@@ -1,13 +1,14 @@
+import { useWorkspace } from "../data/WorkspaceContext";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import CreateRepositoryModal from "../components/CreateRepositoryModal";
 import Icon from "../components/Icon";
 import RepositoryCard from "../components/RepositoryCard";
-import { currentWorkspace } from "../data/dashboard";
 import { useRepositories } from "../data/RepositoriesContext";
 
 export default function RepositoriesPage() {
+  const { current, canEdit } = useWorkspace();
   const { repositories, addRepository } = useRepositories();
   const [createOpen, setCreateOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
@@ -25,7 +26,7 @@ export default function RepositoriesPage() {
           <ol className="flex flex-wrap items-center gap-2 text-body text-on-surface-muted">
             <li>
               <Link to="/" className="rounded px-1 hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
-                {currentWorkspace.name}
+                {current.name}
               </Link>
             </li>
             <li aria-hidden="true">/</li>
@@ -41,9 +42,10 @@ export default function RepositoriesPage() {
           <div className="flex flex-col">
             <h1 className="font-display text-[28px] leading-9 text-on-canvas">Repositories</h1>
             <p className="text-body text-on-surface-muted">
-              All shared document repositories in {currentWorkspace.name}.
+              All shared document repositories in {current.name}.
             </p>
           </div>
+          {canEdit && (
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
@@ -52,6 +54,7 @@ export default function RepositoriesPage() {
             <Icon name="create_new_folder" className="text-[18px]" />
             Create repository
           </button>
+          )}
         </div>
 
         <ul className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3">
@@ -73,7 +76,7 @@ export default function RepositoriesPage() {
 
       {createOpen && (
         <CreateRepositoryModal
-          workspaceName={currentWorkspace.name}
+          workspaceName={current.name}
           existingNames={repositories.map((repo) => repo.name)}
           onCreate={handleCreate}
           onClose={() => setCreateOpen(false)}
