@@ -9,6 +9,7 @@ import {
   NotRepositoryMemberError,
   FolderPermissionError,
   ParentFolderNotFoundError,
+  FolderNotFoundError,
 } from "../services/folder.service.js";
 
 
@@ -38,7 +39,8 @@ export function errorHandler(
 
   if (
     error instanceof RepositoryNotFoundError ||
-    error instanceof ParentFolderNotFoundError
+    error instanceof ParentFolderNotFoundError ||
+    error instanceof FolderNotFoundError
   ) {
     res.status(404).json({
       message: error.message,

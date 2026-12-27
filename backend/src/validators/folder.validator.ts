@@ -13,3 +13,5 @@ export const createFolderSchema = z.object({
 }).strict();
 
 export type CreateFolderInput = z.infer<typeof createFolderSchema>;
+
+export const renameFolderSchema = createFolderSchema.pick({ name: true }).strict();

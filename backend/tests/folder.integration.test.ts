@@ -261,3 +261,49 @@ test("A parent from another repository is rejected without creating a folder", a
   assert.equal(listing.status, 200);
   assert.deepEqual(await listing.json(), []);
 });
+
+test("Editors can rename a folder; viewers and outsiders cannot", async () => {
+  const folder = await createRoot(await createRepository());
+  const path = `/folders/${folder.id}`;
+  assert.equal((await request("PATCH", path, { name: "No" }, viewer.cookie)).status, 403);
+  assert.equal((await request("PATCH", path, { name: "No" }, outsider.cookie)).status, 404);
+  assert.equal((await request("PATCH", path, { name: "   " }, editor.cookie)).status, 400);
+  const response = await request("PATCH", path, { name: " Plans " }, editor.cookie);
+  assert.equal(response.status, 200);
+  assert.equal(((await response.json()) as { name: string }).name, "Plans");
+});
+
+test("Deleting a folder removes subfolders and soft-deletes their files", async () => {
+  const repositoryId = await createRepository();
+  const root = await createRoot(repositoryId);
+  const child = await db.orm.public.Folder.create({ repositoryId, parentFolderId: root.id, name: "Child" });
+  const file = await db.orm.public.File.create({ repositoryId, folderId: child.id, name: "a.txt" });
+
+  assert.equal((await request("DELETE", `/folders/${root.id}`, undefined, viewer.cookie)).status, 403);
+  assert.equal((await request("DELETE", `/folders/${root.id}`, undefined, owner.cookie)).status, 204);
+  assert.equal((await db.orm.public.Folder.where({ repositoryId }).all()).length, 0);
+  assert.equal((await db.orm.public.File.where({ id: file.id }).first())?.isDeleted, true);
+});
+
+test("File and repository lists include the new fields and support paging", async () => {
+  const repositoryId = await createRepository();
+  for (const name of ["a.txt", "b.txt"]) {
+    const form = new FormData();
+    form.set("file", new Blob(["hello"], { type: "text/plain" }), name);
+    const uploaded = await fetch(`${baseUrl}/repositories/${repositoryId}/files`, {
+      method: "POST", headers: { Origin: ORIGIN, Cookie: owner.cookie }, body: form,
+    });
+    assert.equal(uploaded.status, 201);
+  }
+  const listed = await request("GET", `/repositories/${repositoryId}/files?limit=1`, undefined, viewer.cookie);
+  const files = (await listed.json()) as { sizeBytes: string; versionNumber: number; uploader: { id: string } }[];
+  assert.equal(files.length, 1);
+  assert.equal(files[0]?.sizeBytes, "5");
+  assert.equal(files[0]?.versionNumber, 1);
+  assert.equal(files[0]?.uploader.id, owner.id);
+  assert.equal((await request("GET", `/repositories/${repositoryId}/files?limit=0`, undefined, owner.cookie)).status, 400);
+
+  const repos = await request("GET", `/workspaces/${workspaceId}/repositories`, undefined, owner.cookie);
+  const repo = ((await repos.json()) as { id: string; fileCount: number }[]).find((r) => r.id === repositoryId);
+  assert.equal(repo?.fileCount, 2);
+});

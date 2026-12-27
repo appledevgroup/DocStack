@@ -19,6 +19,8 @@ const renameFields = z.object({
     .refine(name => name !== "." && name !== ".." && !/[\\/\u0000-\u001f\u007f]/.test(name)),
 }).strict();
 const updateFields = z.object({ baseVersionId: z.string().min(1), changeNote: note }).strict();
+const count = z.string().regex(/^\d{1,6}$/).transform(Number);
+const pageFields = z.object({ limit: count.refine(n => n >= 1 && n <= 100).optional(), offset: count.optional() }).strict();
 const restoreFields = z.object({ baseVersionId: z.string().min(1), changeNote: note }).strict();
 const mimes: Record<string, string> = { ".txt": "text/plain; charset=utf-8", ".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation" };
 function validateUpload(file: Express.Multer.File | undefined) {
@@ -56,7 +58,9 @@ router.post("/repositories/:repositoryId/files", upload.single("file"), async (r
   res.status(201).json(result);
 });
 router.get("/repositories/:repositoryId/files", async (req, res) => {
-  res.json(await listFiles(req.params.repositoryId, actor(req)));
+  const { limit, offset } = fields(pageFields, req.query);
+  const page = limit === undefined && offset === undefined ? undefined : { limit: limit ?? 100, offset: offset ?? 0 };
+  res.json(await listFiles(req.params.repositoryId, actor(req), page));
 });
 router.get("/files/:fileId", async (req, res) => { res.json(await getFileForUser(req.params.fileId, actor(req))); });
 router.patch("/files/:fileId", async (req, res) => {

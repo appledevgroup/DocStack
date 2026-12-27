@@ -46,12 +46,27 @@ export async function getFileForUser(fileId: string, actorId: string) {
     return fileMetadata(file);
   });
 }
-export async function listFiles(repositoryId: string, actorId: string) {
+export async function listFiles(repositoryId: string, actorId: string, page?: { limit: number; offset: number }) {
   return db.transaction(async tx => {
     await checkedRepository(tx, repositoryId, actorId, false);
     const files = await tx.orm.public.File.where({ repositoryId, isDeleted: false })
       .orderBy(file => file.updatedAt.desc()).all();
-    return files.map(fileMetadata);
+    const selected = page ? files.slice(page.offset, page.offset + page.limit) : files;
+    const result = [];
+    for (const file of selected) {
+      const version = file.currentVersionId
+        ? await tx.orm.public.FileVersion.where({ id: file.currentVersionId, fileId: file.id }).first()
+        : null;
+      const uploader = version ? await tx.orm.public.User.where({ id: version.uploadedById }).first() : null;
+      result.push({
+        ...fileMetadata(file),
+        versionNumber: version?.versionNumber ?? null,
+        mimeType: version?.mimeType ?? null,
+        sizeBytes: version?.sizeBytes.toString() ?? null,
+        uploader: uploader ? { id: uploader.id, name: uploader.name } : null,
+      });
+    }
+    return result;
   });
 }
 export async function renameFile(fileId: string, actorId: string, name: string) {

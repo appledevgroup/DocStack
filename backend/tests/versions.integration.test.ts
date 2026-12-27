@@ -175,7 +175,10 @@ test("file endpoints respect workspace roles and preserve version records on del
 
   const listed = await get(repositoryFiles, ids.viewer);
   assert.equal(listed.status, 200);
-  assert.deepEqual(await listed.json(), [metadata]);
+  const [entry] = (await listed.json()) as Record<string, unknown>[];
+  const { versionNumber, mimeType, sizeBytes, uploader, ...rest } = entry!;
+  assert.deepEqual(rest, metadata);
+  assert.ok(versionNumber && mimeType && sizeBytes && uploader);
 
   const download = await get(filePath + "/download", ids.viewer);
   assert.equal(download.status, 200);

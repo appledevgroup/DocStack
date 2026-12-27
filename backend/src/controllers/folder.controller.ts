@@ -1,8 +1,10 @@
 import type { Request, Response, NextFunction } from "express";
-import { createFolderSchema } from "../validators/folder.validator.js";
+import { createFolderSchema, renameFolderSchema } from "../validators/folder.validator.js";
 import {
   createFolder,
   listFolders,
+  renameFolder,
+  deleteFolder,
 } from "../services/folder.service.js";
 
 export async function createFolderController(
@@ -82,6 +84,28 @@ export async function listFoldersController(
     );
 
     res.status(200).json(folders);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function renameFolderController(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const result = renameFolderSchema.safeParse(req.body);
+  if (!result.success) {
+    res.status(400).json({ message: "Invalid folder data" });
+    return;
+  }
+  try {
+    res.status(200).json(await renameFolder(String(req.params.folderId), req.user!.id, result.data.name));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteFolderController(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    await deleteFolder(String(req.params.folderId), req.user!.id);
+    res.status(204).end();
   } catch (error) {
     next(error);
   }
