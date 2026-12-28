@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { createFolderSchema, renameFolderSchema } from "../validators/folder.validator.js";
+import { parsePage } from "../utils/pagination.js";
 import {
   createFolder,
   listFolders,
@@ -80,7 +81,8 @@ export async function listFoldersController(
   try {
     const folders = await listFolders(
       repositoryId,
-      req.user.id
+      req.user.id,
+      parsePage(req.query)
     );
 
     res.status(200).json(folders);

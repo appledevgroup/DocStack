@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { createRepositorySchema } from "../validators/repository.validator.js";
+import { parsePage } from "../utils/pagination.js";
 import {
   createRepository,
   listRepositories,
@@ -91,7 +92,7 @@ export async function listRepositoriesController(
   }
 
   try {
-    const repos = await listRepositories(workspaceId, req.user.id);
+    const repos = await listRepositories(workspaceId, req.user.id, parsePage(req.query));
     res.status(200).json(repos);
   } catch (error) {
     if (!handleKnownError(error, res)) next(error);

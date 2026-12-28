@@ -3,6 +3,7 @@ import multer from "multer";
 import path from "node:path";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth.middleware.js";
+import { parsePage } from "../utils/pagination.js";
 import {
   createInitialFile, createVersion, deleteFile, getFileForUser, getVersionMetadata,
   listFiles, listVersions, readCurrentFileContent, readVersionContent, renameFile,
@@ -19,8 +20,6 @@ const renameFields = z.object({
     .refine(name => name !== "." && name !== ".." && !/[\\/\u0000-\u001f\u007f]/.test(name)),
 }).strict();
 const updateFields = z.object({ baseVersionId: z.string().min(1), changeNote: note }).strict();
-const count = z.string().regex(/^\d{1,6}$/).transform(Number);
-const pageFields = z.object({ limit: count.refine(n => n >= 1 && n <= 100).optional(), offset: count.optional() }).strict();
 const restoreFields = z.object({ baseVersionId: z.string().min(1), changeNote: note }).strict();
 const mimes: Record<string, string> = { ".txt": "text/plain; charset=utf-8", ".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation" };
 function validateUpload(file: Express.Multer.File | undefined) {
@@ -58,8 +57,7 @@ router.post("/repositories/:repositoryId/files", upload.single("file"), async (r
   res.status(201).json(result);
 });
 router.get("/repositories/:repositoryId/files", async (req, res) => {
-  const { limit, offset } = fields(pageFields, req.query);
-  const page = limit === undefined && offset === undefined ? undefined : { limit: limit ?? 100, offset: offset ?? 0 };
+  const page = parsePage(req.query);
   res.json(await listFiles(req.params.repositoryId, actor(req), page));
 });
 router.get("/files/:fileId", async (req, res) => { res.json(await getFileForUser(req.params.fileId, actor(req))); });
@@ -81,7 +79,7 @@ router.post("/files/:fileId/versions", upload.single("file"), async (req, res) =
   const input = fields(updateFields, req.body);
   res.status(201).json(await createVersion(req.params.fileId, actor(req), input.baseVersionId, req.file!.buffer, details.mime, input.changeNote));
 });
-router.get("/files/:fileId/versions", async (req, res) => { res.json(await listVersions(req.params.fileId, actor(req))); });
+router.get("/files/:fileId/versions", async (req, res) => { res.json(await listVersions(req.params.fileId, actor(req), parsePage(req.query))); });
 router.get("/versions/:versionId", async (req, res) => { res.json(await getVersionMetadata(req.params.versionId, actor(req))); });
 router.get("/versions/:versionId/download", async (req, res) => {
   const { metadata, fileName, content } = await readVersionContent(req.params.versionId, actor(req));

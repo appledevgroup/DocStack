@@ -1,4 +1,5 @@
 import { db } from "../config/database.js";
+import type { Page } from "../utils/pagination.js";
 import { readVersionContentByKey, removeUnreferencedVersionContent, storeVersionContent } from "../storage/version-storage.js";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -49,9 +50,10 @@ export async function getFileForUser(fileId: string, actorId: string) {
 export async function listFiles(repositoryId: string, actorId: string, page?: { limit: number; offset: number }) {
   return db.transaction(async tx => {
     await checkedRepository(tx, repositoryId, actorId, false);
-    const files = await tx.orm.public.File.where({ repositoryId, isDeleted: false })
-      .orderBy(file => file.updatedAt.desc()).all();
-    const selected = page ? files.slice(page.offset, page.offset + page.limit) : files;
+    let query = tx.orm.public.File.where({ repositoryId, isDeleted: false })
+      .orderBy([file => file.updatedAt.desc(), file => file.id.desc()]);
+    if (page) query = query.offset(page.offset).limit(page.limit);
+    const selected = await query.all();
     const result = [];
     for (const file of selected) {
       const version = file.currentVersionId
@@ -119,10 +121,12 @@ export async function getVersionMetadata(versionId: string, actorId: string) {
   const { version } = await getVersionForUser(versionId, actorId);
   return serialize(version, version.uploader);
 }
-export async function listVersions(fileId: string, actorId: string) {
+export async function listVersions(fileId: string, actorId: string, page?: Page) {
   return db.transaction(async tx => {
     await checkedFile(tx, fileId, actorId, false);
-    const rows = await tx.orm.public.FileVersion.where({ fileId }).include("uploader", user => user.select("id", "name")).orderBy(v => v.versionNumber.desc()).all();
+    let query = tx.orm.public.FileVersion.where({ fileId }).include("uploader", user => user.select("id", "name")).orderBy(v => v.versionNumber.desc());
+    if (page) query = query.offset(page.offset).limit(page.limit);
+    const rows = await query.all();
     return rows.map(version => serialize(version, version.uploader));
   });
 }

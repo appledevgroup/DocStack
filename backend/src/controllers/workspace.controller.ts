@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { createWorkspaceSchema } from "../validators/workspace.validator.js";
+import { parsePage } from "../utils/pagination.js";
 import {
   createWorkspace,
   listWorkspaces,
@@ -50,7 +51,7 @@ export async function listWorkspacesController(
   }
 
   try {
-    const workspaces = await listWorkspaces(req.user.id);
+    const workspaces = await listWorkspaces(req.user.id, parsePage(req.query));
     res.status(200).json(workspaces);
   } catch (error) {
     next(error);

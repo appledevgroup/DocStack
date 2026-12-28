@@ -1,5 +1,6 @@
 import { db } from "../config/database.js";
 import type { CreateWorkspaceInput } from "../validators/workspace.validator.js";
+import type { Page } from "../utils/pagination.js";
 
 export class WorkspaceNotFoundError extends Error {}
 export class NotWorkspaceMemberError extends Error {}
@@ -57,15 +58,17 @@ export async function createWorkspace(
 
 /** Lists the workspaces the user is a member of, newest membership first. */
 export async function listWorkspaces(
-  userId: string
+  userId: string,
+  page?: Page
 ): Promise<WorkspaceSummary[]> {
-  const memberships = await db.orm.public.WorkspaceMember
+  let query = db.orm.public.WorkspaceMember
     .where({ userId })
     .include("workspace", (workspace) =>
       workspace.select("id", "name", "ownerId", "createdAt")
     )
-    .orderBy((member) => member.joinedAt.desc())
-    .all();
+    .orderBy([member => member.joinedAt.desc(), member => member.workspaceId.desc()]);
+  if (page) query = query.offset(page.offset).limit(page.limit);
+  const memberships = await query.all();
 
   return memberships.map((membership) => {
     if (!membership.workspace) {

@@ -16,6 +16,7 @@ import {
   AlreadyWorkspaceMemberError,
 } from "../services/invitation.service.js";
 import { sendInvitationEmail } from "../services/email.service.js";
+import { parsePage } from "../utils/pagination.js";
 
 
 export async function createInvitationController(
@@ -101,7 +102,8 @@ export async function listPendingInvitationsController(
   try {
     const invitations = await listPendingInvitations(
       workspaceIdParam,
-      req.user.id
+      req.user.id,
+      parsePage(req.query)
     );
 
     res.status(200).json(invitations);

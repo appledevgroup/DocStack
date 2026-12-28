@@ -260,6 +260,43 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Repository membership required }
         '404': { description: Repository not found }
+  /folders/{folderId}:
+    parameters:
+      - { name: folderId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: '#/components/parameters/Origin' }
+    patch:
+      operationId: renameFolder
+      summary: Rename a folder
+      description: Requires an owner or editor in the workspace.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '200':
+          description: Renamed folder
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Folder' }
+        '400': { description: Invalid input }
+        '401': { description: Authentication required }
+        '403': { description: Origin rejected or insufficient permission }
+        '404': { description: Folder not found or inaccessible }
+    delete:
+      operationId: deleteFolder
+      summary: Delete a folder and its descendants
+      description: Requires an owner or editor. Files in the subtree are soft deleted.
+      responses:
+        '204': { description: Folder deleted }
+        '401': { description: Authentication required }
+        '403': { description: Origin rejected or insufficient permission }
+        '404': { description: Folder not found or inaccessible }
   /workspaces/{workspaceId}/activity:
     parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
     get:

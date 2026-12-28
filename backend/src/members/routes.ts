@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { membershipService, MembershipError } from "./service.js";
+import { parsePage } from "../utils/pagination.js";
 
 const roleBody = z.object({ role: z.enum(["EDITOR", "VIEWER"]) }).strict();
 const workspaceId = (req: import("express").Request): string => {
@@ -19,7 +20,7 @@ membershipRouter.use((req, res, next) => {
 });
 
 membershipRouter.get("/", async (req, res) => {
-  const members = await membershipService.list(workspaceId(req), res.locals.userId as string);
+  const members = await membershipService.list(workspaceId(req), res.locals.userId as string, parsePage(req.query));
   res.json(members);
 });
 
