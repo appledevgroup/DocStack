@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import Icon from "./Icon";
+import { FolderIcon } from "lucide-react";
 
 type RepositoryCardProps = {
   name: string;
@@ -28,7 +28,7 @@ export default function RepositoryCard({
   const content = details ? (
     <>
       <div className="flex min-w-0 flex-col items-start gap-2">
-        <Icon name="folder" className={`text-[30px] ${iconColors}`} />
+        <FolderIcon className={`size-[30px] ${iconColors}`} />
         <h2 className="max-w-full truncate font-body text-[18px] font-semibold leading-6 text-on-surface">
           {name}
         </h2>
@@ -42,7 +42,7 @@ export default function RepositoryCard({
     </>
   ) : (
     <>
-      <Icon name="folder" filled className={`shrink-0 text-[28px] ${iconColors}`} />
+      <FolderIcon fill="currentColor" fillOpacity={0.2} className={`shrink-0 size-[28px] ${iconColors}`} />
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-body text-title text-on-surface">{name}</span>
         <span className="text-label-md text-on-surface-muted">{files}</span>

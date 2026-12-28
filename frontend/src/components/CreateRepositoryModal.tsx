@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import Icon from "./Icon";
+import { CircleAlertIcon } from "lucide-react";
 import Modal from "./Modal";
 
 type CreateRepositoryModalProps = {
@@ -72,7 +72,7 @@ export default function CreateRepositoryModal({
         />
         {error && (
           <p id={errorId} role="alert" className="flex items-center gap-1.5 text-body text-danger">
-            <Icon name="error" className="text-[18px]" />
+            <CircleAlertIcon className="size-[18px]" />
             {error}
           </p>
         )}

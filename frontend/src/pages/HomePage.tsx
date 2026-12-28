@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import DocumentStack from "../components/DocumentStack";
-import Icon from "../components/Icon";
+import { FileTextIcon, FileTypeIcon } from "lucide-react";
 import RepositoryCard from "../components/RepositoryCard";
 import VersionBadge from "../components/VersionBadge";
 import {
@@ -44,7 +44,7 @@ export default function HomePage() {
             <div className="flex flex-col items-start gap-3">
               <span className="text-label-md text-on-surface-muted">{current.id === "w1" ? "Featured document" : "No featured document yet"}</span>
               <div className={current.id === "w1" ? "flex flex-wrap items-center gap-3" : "hidden"}>
-                <Icon name="description" filled className="text-[24px] text-on-canvas" />
+                <FileTextIcon fill="currentColor" fillOpacity={0.2} className="size-[24px] text-on-canvas" />
                 <span className="font-display text-headline text-on-canvas">
                   {featuredDocument.name}
                 </span>
@@ -124,11 +124,11 @@ function ActivityRow({ activity }: { activity: Activity }) {
   const content = (
     <>
       <div className="col-span-12 flex min-w-0 items-center gap-3 sm:col-span-5">
-        <Icon
-          name={activity.kind === "pdf" ? "picture_as_pdf" : "description"}
-          filled={activity.kind !== "pdf"}
-          className="shrink-0 text-[22px] text-on-surface-muted"
-        />
+        {activity.kind === "pdf" ? (
+          <FileTypeIcon className="shrink-0 size-[22px] text-on-surface-muted" />
+        ) : (
+          <FileTextIcon fill="currentColor" fillOpacity={0.2} className="shrink-0 size-[22px] text-on-surface-muted" />
+        )}
         <span className="truncate text-body-lg text-on-canvas">{activity.fileName}</span>
       </div>
       <span className="col-span-6 pl-9 text-body text-on-surface-muted sm:col-span-4 sm:pl-0">
