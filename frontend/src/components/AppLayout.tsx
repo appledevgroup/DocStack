@@ -4,20 +4,31 @@ import { useWorkspace } from "../data/WorkspaceContext";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useSearchParams } from "react-router-dom";
 import Status from "./Status";
-import Icon from "./Icon";
+import {
+  BellIcon,
+  ChartLineIcon,
+  FolderIcon,
+  HouseIcon,
+  LayersIcon,
+  MenuIcon,
+  SettingsIcon,
+  UsersIcon,
+  XIcon,
+  type LucideIcon,
+} from "lucide-react";
 import GlobalSearch from "./GlobalSearch";
 import { currentUser, notifications } from "../data/dashboard";
 
 type NavItem = {
   label: string;
-  icon: string;
+  icon: LucideIcon;
   to?: string;
 };
 
 const navItems: NavItem[] = [
-  { label: "Overview", icon: "home", to: "/" },
-  { label: "Repositories", icon: "folder", to: "/repositories" },
-  { label: "Activity", icon: "monitoring", to: "/activity" },
+  { label: "Overview", icon: HouseIcon, to: "/" },
+  { label: "Repositories", icon: FolderIcon, to: "/repositories" },
+  { label: "Activity", icon: ChartLineIcon, to: "/activity" },
 ];
 
 const activeNavClass = "border-secondary-border bg-secondary-container text-on-secondary-container";
@@ -64,10 +75,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               onClick={() => setSidebarOpen(false)}
               className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-primary hover:bg-surface-elevated lg:hidden ${focusRing}`}
             >
-              <Icon name="close" className="text-[22px]" />
+              <XIcon className="size-[22px]" />
             </button>
             <Link to="/" className={`flex items-center gap-2.5 rounded-lg ${focusRing}`}>
-              <Icon name="stacks" className="text-[22px] text-primary" />
+              <LayersIcon className="size-[22px] text-primary" />
               <span className="font-display text-lg tracking-tight text-on-canvas">
                 DocStack
               </span>
@@ -98,7 +109,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     }`
                   }
                 >
-                  <Icon name={item.icon} className="text-[20px] text-secondary" />
+                  <item.icon className="size-[20px] text-secondary" />
                   {item.label}
                 </NavLink>
               ) : (
@@ -108,7 +119,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   title="Coming soon"
                   className="flex cursor-not-allowed items-center gap-3 rounded-full border border-transparent px-4 py-2.5 text-label text-on-surface-muted/60"
                 >
-                  <Icon name={item.icon} className="text-[20px] text-secondary/50" />
+                  <item.icon className="size-[20px] text-secondary/50" />
                   {item.label}
                 </span>
               )
@@ -118,11 +129,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         <div className="flex flex-col gap-1 border-t border-outline p-4">
           <Link to="/members" className={`flex items-center gap-3 rounded-lg px-3 py-2 text-body text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface ${focusRing}`}>
-            <Icon name="group" className="text-[18px]" />
+            <UsersIcon className="size-[18px]" />
             Members & access
           </Link>
           {[
-            { label: "Workspace settings", icon: "settings" },
+            { label: "Workspace settings", icon: SettingsIcon },
           ].map((item) => (
             <span
               key={item.label}
@@ -130,7 +141,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               title="Coming soon"
               className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-body text-on-surface-muted/60"
             >
-              <Icon name={item.icon} className="text-[18px]" />
+              <item.icon className="size-[18px]" />
               {item.label}
             </span>
           ))}
@@ -156,7 +167,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               onClick={() => setSidebarOpen(true)}
               className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-primary hover:bg-surface-elevated lg:hidden ${focusRing}`}
             >
-              <Icon name="menu" className="text-[22px]" />
+              <MenuIcon className="size-[22px]" />
             </button>
             <GlobalSearch workspaceName={current.name} />
           </div>
@@ -217,7 +228,7 @@ function NotificationsMenu() {
         onClick={() => setOpen((value) => !value)}
         className={`relative inline-flex h-9 w-9 items-center justify-center rounded-full text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface ${focusRing}`}
       >
-        <Icon name="notifications" className="text-[20px]" />
+        <BellIcon className="size-[20px]" />
         {unread > 0 && (
           <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-label-sm font-bold tabular-nums text-on-primary">
             {unread}

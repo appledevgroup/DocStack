@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import Icon from "./Icon";
+import { FileTextIcon, FileTypeIcon, FolderIcon, SearchIcon } from "lucide-react";
 import VersionBadge from "./VersionBadge";
 import { useRepositories } from "../data/RepositoriesContext";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
@@ -46,10 +46,7 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
 
   return (
     <div ref={wrapperRef} className="relative w-full">
-      <Icon
-        name="search"
-        className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-muted"
-      />
+      <SearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 size-[18px] text-on-surface-muted" />
       <input
         type="search"
         value={query}
@@ -98,10 +95,7 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
                   {matchingDocuments.map((doc) => {
                     const content = (
                       <>
-                        <Icon
-                          name={doc.name.endsWith(".pdf") ? "picture_as_pdf" : "description"}
-                          className="shrink-0 text-[18px]"
-                        />
+                        {doc.name.endsWith(".pdf") ? <FileTypeIcon className="shrink-0 size-[18px]" /> : <FileTextIcon className="shrink-0 size-[18px]" />}
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate">{doc.name}</span>
                           <span className="text-label-sm text-on-surface-muted">
@@ -139,7 +133,7 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
                   {matchingRepositories.map((repo) => {
                     const content = (
                       <>
-                        <Icon name="folder" className="shrink-0 text-[18px] text-primary" />
+                        <FolderIcon className="shrink-0 size-[18px] text-primary" />
                         <span className="truncate">{repo.name}</span>
                       </>
                     );

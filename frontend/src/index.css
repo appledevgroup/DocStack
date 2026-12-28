@@ -225,21 +225,6 @@ body {
   margin: 0;
 }
 
-/* Icons come from the Material Symbols font; reserve their box before it loads. */
-.material-symbols-outlined {
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  overflow: hidden;
-  line-height: 1;
-  white-space: nowrap;
-  vertical-align: middle;
-}
-
-.icon-filled {
-  font-variation-settings: "FILL" 1;
-}
-
 /* Document stack illustration on the dashboard: the sheets fan out on hover. */
 .doc-stack-sheet {
   transition: transform 300ms cubic-bezier(0.2, 0, 0, 1);

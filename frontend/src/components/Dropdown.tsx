@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import Icon from "./Icon";
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 
 type Option = { value: string; label: string; hint?: string };
 
@@ -49,7 +49,7 @@ export default function Dropdown({ label, value, options, onChange, className = 
           <span className="block truncate text-label text-on-surface">{selected.label}</span>
           {selected.hint && <span className="block text-label-sm text-on-surface-muted">{selected.hint}</span>}
         </span>
-        <Icon name={open ? "expand_less" : "expand_more"} className="text-[18px] text-on-surface-muted" />
+        {open ? <ChevronUpIcon className="size-[18px] text-on-surface-muted" /> : <ChevronDownIcon className="size-[18px] text-on-surface-muted" />}
       </button>
       {open && (
         <div role="menu" aria-label={label} className="absolute left-0 z-50 mt-1.5 w-max min-w-full rounded-2xl border border-outline bg-surface-elevated p-1.5 shadow-lg">
@@ -61,7 +61,7 @@ export default function Dropdown({ label, value, options, onChange, className = 
                 <span className="block text-label">{option.label}</span>
                 {option.hint && <span className="block text-label-sm opacity-70">{option.hint}</span>}
               </span>
-              <Icon name="check" className={`text-[18px] ${option.value === value ? "" : "invisible"}`} />
+              <CheckIcon className={`size-[18px] ${option.value === value ? "" : "invisible"}`} />
             </button>
           ))}
         </div>

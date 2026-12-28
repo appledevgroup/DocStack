@@ -1,7 +1,20 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { DragEvent } from "react";
-import Icon from "./Icon";
+import {
+  CheckIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CloudUploadIcon,
+  FileTextIcon,
+  FileTypeIcon,
+  FileUpIcon,
+  FolderOpenIcon,
+  ImageIcon,
+  PresentationIcon,
+  XIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { formatSize } from "../data/workshop";
 
 type UploadModalProps = {
@@ -12,11 +25,11 @@ type UploadModalProps = {
 
 type UploadPhase = "idle" | "uploading" | "success";
 
-function getFileIcon(file: File) {
-  if (file.type.startsWith("image/")) return "image";
-  if (file.name.toLowerCase().endsWith(".pdf")) return "picture_as_pdf";
-  if (file.name.toLowerCase().endsWith(".pptx")) return "slideshow";
-  return "description";
+function getFileIcon(file: File): LucideIcon {
+  if (file.type.startsWith("image/")) return ImageIcon;
+  if (file.name.toLowerCase().endsWith(".pdf")) return FileTypeIcon;
+  if (file.name.toLowerCase().endsWith(".pptx")) return PresentationIcon;
+  return FileTextIcon;
 }
 
 export default function UploadModal({
@@ -38,6 +51,8 @@ export default function UploadModal({
 
   const uploading = phase === "uploading";
   const completed = phase === "success";
+  const FileIcon = file ? getFileIcon(file) : FileTextIcon;
+  const SubmitIcon = completed ? CheckIcon : FileUpIcon;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -152,10 +167,7 @@ export default function UploadModal({
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-secondary-border bg-secondary-container">
-              <Icon
-                name="upload_file"
-                className="text-[26px] text-secondary"
-              />
+              <FileUpIcon className="size-[26px] text-secondary" />
             </div>
 
             <div>
@@ -174,7 +186,7 @@ export default function UploadModal({
             onClick={handleClose}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-muted transition-colors hover:bg-surface-elevated hover:text-on-surface focus-visible:ring-2 focus-visible:ring-secondary"
           >
-            <Icon name="close" className="text-[22px]" />
+            <XIcon className="size-[22px]" />
           </button>
         </div>
       </div>
@@ -182,10 +194,7 @@ export default function UploadModal({
       <div className="space-y-5 px-5 py-6 sm:px-7">
         {/* Destination */}
         <div className="flex items-center gap-3 rounded-xl border border-outline-subtle bg-canvas/50 px-4 py-3">
-          <Icon
-            name="folder_open"
-            className="text-[22px] text-primary"
-          />
+          <FolderOpenIcon className="size-[22px] text-primary" />
           <div className="min-w-0">
             <p className="text-label-sm text-on-surface-muted">
               Upload destination
@@ -227,10 +236,7 @@ export default function UploadModal({
             }`}
           >
             <div className="pointer-events-none flex h-16 w-16 items-center justify-center rounded-2xl border border-secondary-border bg-secondary-container transition-transform group-hover:-translate-y-1 motion-reduce:transform-none">
-              <Icon
-                name="cloud_upload"
-                className="text-[34px] text-secondary"
-              />
+              <CloudUploadIcon className="size-[34px] text-secondary" />
             </div>
 
             <div className="pointer-events-none">
@@ -256,10 +262,7 @@ export default function UploadModal({
           <div className="rounded-2xl border border-outline bg-surface-elevated p-4">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-secondary-container">
-                <Icon
-                  name={getFileIcon(file)}
-                  className="text-[26px] text-secondary"
-                />
+                <FileIcon className="size-[26px] text-secondary" />
               </div>
 
               <div className="min-w-0 flex-1">
@@ -272,11 +275,7 @@ export default function UploadModal({
               </div>
 
               {completed ? (
-                <Icon
-                  name="check_circle"
-                  filled
-                  className="text-[25px] text-primary"
-                />
+                <CircleCheckIcon fill="currentColor" fillOpacity={0.2} className="size-[25px] text-primary" />
               ) : (
                 !uploading && (
                   <button
@@ -285,7 +284,7 @@ export default function UploadModal({
                     onClick={reset}
                     className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-muted hover:bg-danger-container hover:text-danger focus-visible:ring-2 focus-visible:ring-secondary"
                   >
-                    <Icon name="close" className="text-[20px]" />
+                    <XIcon className="size-[20px]" />
                   </button>
                 )
               )}
@@ -326,7 +325,7 @@ export default function UploadModal({
             role="alert"
             className="flex items-start gap-2 rounded-xl bg-danger-container p-3 text-body text-danger"
           >
-            <Icon name="error" className="text-[20px]" />
+            <CircleAlertIcon className="size-[20px]" />
             <span>{error}</span>
           </div>
         )}
@@ -337,10 +336,7 @@ export default function UploadModal({
             role="status"
             className="flex items-start gap-3 rounded-xl border border-primary-border bg-primary-container p-4 text-on-primary-container"
           >
-            <Icon
-              name="check_circle"
-              className="text-[24px] text-primary"
-            />
+            <CircleCheckIcon className="size-[24px] text-primary" />
             <div>
               <p className="text-label">
                 File uploaded successfully
@@ -373,10 +369,7 @@ export default function UploadModal({
           onClick={completed ? handleClose : handleUpload}
           className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-label text-on-primary transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait disabled:opacity-60"
         >
-          <Icon
-            name={completed ? "check" : "upload_file"}
-            className="text-[20px]"
-          />
+          <SubmitIcon className="size-[20px]" />
           {completed ? "Done" : uploading ? "Uploading..." : "Upload file"}
         </button>
       </div>

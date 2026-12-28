@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import Icon from "./Icon";
+import { CircleAlertIcon } from "lucide-react";
 
 const buttonBase =
   "inline-flex items-center justify-center rounded-full px-5 py-2.5 text-label focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
@@ -139,7 +139,7 @@ export function NameModal({
         />
         {error && (
           <p id={errorId} role="alert" className="flex items-center gap-1.5 text-body text-danger">
-            <Icon name="error" className="text-[18px]" />
+            <CircleAlertIcon className="size-[18px]" />
             {error}
           </p>
         )}
