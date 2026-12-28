@@ -1,0 +1,11 @@
+# Runs from the repo root. Skip commits that don't touch the frontend.
+if git diff --cached --quiet -- frontend; then
+  exit 0
+fi
+
+cd frontend
+if command -v bun >/dev/null 2>&1; then
+  bun run build
+else
+  npm run build
+fi
