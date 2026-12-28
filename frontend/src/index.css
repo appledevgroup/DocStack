@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "@fontsource/alata";
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource-variable/source-code-pro";
 
 /*
  * DocStack design tokens. Colours are CSS variables so light and dark themes
@@ -180,8 +183,8 @@
 
 @theme {
   --font-display: "Alata", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Instrument Sans", Inter, ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Source Code Pro", ui-monospace, monospace;
+  --font-body: "Instrument Sans Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Source Code Pro Variable", ui-monospace, monospace;
 
   --text-display: 44px;
   --text-display--line-height: 52px;
