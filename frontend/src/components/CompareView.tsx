@@ -34,10 +34,10 @@ export default function CompareView({ from, to }: { from: { version: number; con
       <tbody>
         {diffLines(from.content, to.content).map((row, index) => (
           <tr key={index}>
-            <td className={`${cell} ${!row.same && row.left !== undefined ? "bg-danger-container/40" : ""}`}>
+            <td className={`${cell} ${!row.same && row.left !== undefined ? "bg-destructive/10" : ""}`}>
               {!row.same && row.left !== undefined && <span aria-label="Removed">- </span>}{row.left}
             </td>
-            <td className={`${cell} ${!row.same && row.right !== undefined ? "bg-primary-container" : ""}`}>
+            <td className={`${cell} ${!row.same && row.right !== undefined ? "bg-primary/10" : ""}`}>
               {!row.same && row.right !== undefined && <span aria-label="Added">+ </span>}{row.right}
             </td>
           </tr>
