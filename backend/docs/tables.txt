@@ -6,6 +6,8 @@ workspaces — Stores shared team spaces (id, name, owner_id, created_at).
 
 workspace_members — Maps users to workspaces and assigns their permissions (workspace_id, user_id, role [Owner/Editor/Viewer], joined_at).
 
+invitations — Stores email invitations to a workspace with hashed tokens, expiration, acceptance and revocation (id, workspace_id, email, role [Editor/Viewer], token_hash, inviter_id, created_at, expires_at, accepted_at, revoked_at).
+
 repositories — Stores projects inside a workspace (id, workspace_id, name, description, created_at).
 
 folders — Organizes files into directories and nested subdirectories (id, repository_id, parent_folder_id, name, created_at).
