@@ -206,7 +206,7 @@ function RepositoryContents({ repository }: { repository: { name: string; descri
           </ol>
         </nav>
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between md:max-lg:flex-col md:max-lg:items-start">
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex items-center gap-3">
               {currentFolder ? <FolderOpenIcon fill="currentColor" fillOpacity={0.2} className="size-[28px] text-primary" /> : <FolderIcon fill="currentColor" fillOpacity={0.2} className="size-[28px] text-primary" />}
@@ -289,16 +289,16 @@ function RepositoryContents({ repository }: { repository: { name: string; descri
             }
           />
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-outline bg-surface">
+          <div className="relative overflow-x-auto rounded-2xl border border-outline bg-surface">
             <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-outline text-label-md text-on-surface-muted">
                   <th scope="col" className="px-4 py-3 font-medium">Name</th>
                   <th scope="col" className="hidden px-4 py-3 font-medium sm:table-cell">Type</th>
-                  <th scope="col" className="hidden px-4 py-3 font-medium md:table-cell">Size</th>
+                  <th scope="col" className="hidden px-4 py-3 font-medium lg:table-cell">Size</th>
                   <th scope="col" className="hidden px-4 py-3 font-medium sm:table-cell">Version</th>
                   <th scope="col" className="hidden px-4 py-3 font-medium lg:table-cell">Updated by</th>
-                  <th scope="col" className="hidden px-4 py-3 font-medium sm:table-cell">Last updated</th>
+                  <th scope="col" className="hidden px-4 py-3 font-medium sm:table-cell md:hidden lg:table-cell">Last updated</th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">
                     <span className="sr-only">Actions</span>
                   </th>
@@ -454,7 +454,7 @@ function ItemRow({
       <td className="hidden px-4 py-3.5 text-label-md text-on-surface-muted sm:table-cell">
         {item.type === "Folder" ? "Folder" : item.type}
       </td>
-      <td className="hidden px-4 py-3.5 text-body tabular-nums text-on-surface-muted md:table-cell">
+      <td className="hidden px-4 py-3.5 text-body tabular-nums text-on-surface-muted lg:table-cell">
         {formatSize(item.sizeBytes)}
       </td>
       <td className="hidden px-4 py-3.5 sm:table-cell">
@@ -467,7 +467,7 @@ function ItemRow({
         )}
       </td>
       <td className="hidden px-4 py-3.5 text-body text-on-surface-muted lg:table-cell">{item.updatedBy}</td>
-      <td className="hidden whitespace-nowrap px-4 py-3.5 text-body tabular-nums text-on-surface-muted sm:table-cell">
+      <td className="hidden whitespace-nowrap px-4 py-3.5 text-body tabular-nums text-on-surface-muted sm:table-cell md:hidden lg:table-cell">
         {item.updatedAt}
       </td>
       <td className="px-2 py-3.5 text-right sm:px-4">

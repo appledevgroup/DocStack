@@ -86,7 +86,7 @@ export default function HomePage() {
           <h2 id="top-repos-heading" className="font-display text-headline text-on-canvas">
             Top repositories
           </h2>
-          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3 md:max-lg:grid-cols-1">
             {repositories.slice(0, TOP_REPOSITORY_COUNT).map((repo) => (
               <RepositoryCard
                 key={repo.name}
