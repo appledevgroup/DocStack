@@ -1,4 +1,8 @@
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
   SidebarContent,
@@ -13,10 +17,11 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 import Dropdown from "./Dropdown";
 import { roleLabels } from "../data/team";
 import { useWorkspace } from "../data/WorkspaceContext";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import Status from "./Status";
 import {
@@ -75,13 +80,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-3">
             <NotificationsMenu />
-            <span
-              aria-label={`Signed in as ${currentUser.name}`}
-              role="img"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-secondary-border bg-secondary-container text-label text-on-secondary-container"
-            >
-              {currentUser.name.charAt(0)}
-            </span>
+            <Avatar size="lg" role="img" aria-label={`Signed in as ${currentUser.name}`}>
+              <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
+            </Avatar>
           </div>
         </header>
 
@@ -189,85 +190,56 @@ function isCurrentRoute(to: string, pathname: string) {
   return pathname === to || (to !== "/" && pathname.startsWith(`${to}/`));
 }
 
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary";
-
 function NotificationsMenu() {
-  const [open, setOpen] = useState(false);
   const [all, setItems] = useState(notifications);
   const { current } = useWorkspace();
   const items = current.id === "w1" ? all : [];
-  const ref = useRef<HTMLDivElement>(null);
   const unread = items.filter((item) => !item.read).length;
 
-  useEffect(() => {
-    if (!open) return;
-
-    function onPointerDown(event: PointerEvent) {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false);
-    }
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
-
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
+    <Popover>
+      <PopoverTrigger
+        render={<Button variant="ghost" size="icon-lg" className="relative" />}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-        className={`relative inline-flex h-9 w-9 items-center justify-center rounded-full text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface ${focusRing}`}
       >
-        <BellIcon className="size-[20px]" />
+        <BellIcon className="size-5" />
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-label-sm font-bold tabular-nums text-on-primary">
-            {unread}
-          </span>
+          <Badge className="absolute -top-1 -right-1 h-4 min-w-4 px-1 tabular-nums">{unread}</Badge>
         )}
-      </button>
+      </PopoverTrigger>
 
-      {open && (
-        <div className="absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-outline bg-surface p-2 shadow-lg">
-          <div className="flex items-center justify-between border-b border-outline px-3 py-2">
-            <span className="text-label text-on-surface">Notifications</span>
-            <button
-              type="button"
-              disabled={unread === 0}
-              onClick={() => setItems((list) => list.map((item) => ({ ...item, read: true })))}
-              className="rounded text-label-sm text-primary hover:underline disabled:opacity-50 disabled:hover:no-underline"
-            >
-              Mark all read
-            </button>
-          </div>
-          <ul className="divide-y divide-outline-subtle">
-            {items.map((item) => (
-              <li
-                key={item.id}
-                className={`flex items-start gap-2.5 px-3 py-2.5 ${item.read ? "" : "bg-surface-elevated/50"}`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.read ? "bg-outline" : "bg-primary"}`}
-                />
-                <div className="min-w-0">
-                  <p className="text-label-md text-on-surface">{item.title}</p>
-                  <p className="mt-0.5 text-label-sm text-on-surface-muted">{item.time}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+      <PopoverContent align="end" sideOffset={8} className="w-[min(20rem,calc(100vw-2rem))] gap-0 p-2">
+        <div className="flex items-center justify-between px-3 py-1">
+          <PopoverTitle>Notifications</PopoverTitle>
+          <Button
+            variant="link"
+            size="sm"
+            className="px-0"
+            disabled={unread === 0}
+            onClick={() => setItems((list) => list.map((item) => ({ ...item, read: true })))}
+          >
+            Mark all read
+          </Button>
         </div>
-      )}
-    </div>
+        <Separator />
+        <ul className="divide-y">
+          {items.map((item) => (
+            <li
+              key={item.id}
+              className={cn("flex items-start gap-2.5 px-3 py-2.5", !item.read && "bg-muted/50")}
+            >
+              <span
+                aria-hidden="true"
+                className={cn("mt-1.5 size-2 shrink-0 rounded-full", item.read ? "bg-border" : "bg-primary")}
+              />
+              <div className="min-w-0">
+                <p className="text-sm">{item.title}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{item.time}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
   );
 }
