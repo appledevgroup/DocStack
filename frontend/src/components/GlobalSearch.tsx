@@ -1,13 +1,16 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { FileTextIcon, FileTypeIcon, FolderIcon, SearchIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Separator } from "@/components/ui/separator";
 import VersionBadge from "./VersionBadge";
 import { useRepositories } from "../data/RepositoriesContext";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
 
 const resultClass =
-  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-body text-on-surface";
-const resultLinkClass = `${resultClass} hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary`;
+  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm";
+const resultLinkClass = `${resultClass} outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50`;
 
 export default function GlobalSearch({ workspaceName }: { workspaceName: string }) {
   const { files } = useWorkshopItems();
@@ -46,47 +49,46 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
 
   return (
     <div ref={wrapperRef} className="relative w-full">
-      <SearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 size-[18px] text-on-surface-muted" />
-      <input
-        type="search"
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onKeyDown={(event) => {
-          // First Escape closes the results; a search input would otherwise
-          // clear itself, fire onChange and reopen them.
-          if (event.key === "Escape" && open) {
-            event.preventDefault();
-            setOpen(false);
-          }
-        }}
-        aria-label={`Search documents and repositories in ${workspaceName}`}
-        aria-controls={open ? resultsId : undefined}
-        placeholder="Search documents, repositories…"
-        autoComplete="off"
-        className="w-full rounded-full border border-outline bg-surface-elevated py-2 pl-10 pr-4 text-body text-on-surface placeholder:text-on-surface-muted/70 focus:border-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
-      />
+      <InputGroup className="h-9">
+        <InputGroupAddon>
+          <SearchIcon aria-hidden="true" />
+        </InputGroupAddon>
+        <InputGroupInput
+          type="search"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={(event) => {
+            // First Escape closes the results; a search input would otherwise
+            // clear itself, fire onChange and reopen them.
+            if (event.key === "Escape" && open) {
+              event.preventDefault();
+              setOpen(false);
+            }
+          }}
+          aria-label={`Search documents and repositories in ${workspaceName}`}
+          aria-controls={open ? resultsId : undefined}
+          placeholder="Search documents, repositories…"
+          autoComplete="off"
+        />
+      </InputGroup>
 
       {open && (
         <div
           id={resultsId}
-          className="absolute left-0 right-0 z-50 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-outline bg-surface p-2 shadow-lg"
+          className="absolute left-0 right-0 z-50 mt-2 max-h-96 overflow-y-auto rounded-lg bg-popover p-2 text-popover-foreground shadow-md ring-1 ring-foreground/10"
         >
           {!hasResults ? (
             <div className="p-4 text-center">
-              <p className="text-body text-on-surface-muted">
+              <p className="text-sm text-muted-foreground">
                 No matching documents or repositories.
               </p>
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                className="mt-2 rounded text-label-md text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
+              <Button variant="link" size="sm" className="mt-2" onClick={() => setQuery("")}>
                 Clear search
-              </button>
+              </Button>
             </div>
           ) : (
             <>
@@ -95,10 +97,10 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
                   {matchingDocuments.map((doc) => {
                     const content = (
                       <>
-                        {doc.name.endsWith(".pdf") ? <FileTypeIcon className="shrink-0 size-[18px]" /> : <FileTextIcon className="shrink-0 size-[18px]" />}
+                        {doc.name.endsWith(".pdf") ? <FileTypeIcon className="shrink-0 size-4" /> : <FileTextIcon className="shrink-0 size-4" />}
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate">{doc.name}</span>
-                          <span className="text-label-sm text-on-surface-muted">
+                          <span className="text-xs text-muted-foreground">
                             {doc.repository}
                           </span>
                         </span>
@@ -125,7 +127,7 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
               )}
 
               {matchingDocuments.length > 0 && matchingRepositories.length > 0 && (
-                <div className="my-1.5 border-t border-outline" />
+                <Separator className="my-1.5" />
               )}
 
               {matchingRepositories.length > 0 && (
@@ -133,7 +135,7 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
                   {matchingRepositories.map((repo) => {
                     const content = (
                       <>
-                        <FolderIcon className="shrink-0 size-[18px] text-primary" />
+                        <FolderIcon className="shrink-0 size-4 text-primary" />
                         <span className="truncate">{repo.name}</span>
                       </>
                     );
@@ -166,7 +168,7 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
 function SearchGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="px-3 py-1.5 text-label-sm uppercase tracking-wider text-on-surface-muted">
+      <p className="px-3 py-1.5 text-xs font-medium text-muted-foreground">
         {label}
       </p>
       {children}
