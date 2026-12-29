@@ -30,12 +30,13 @@ export default function Modal({
     }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <form
-          noValidate
-          onSubmit={(event) => {
+            className="flex flex-col gap-4"
+            noValidate
+            onSubmit={(event) => {
             event.preventDefault();
             onSubmit();
-          }}
-        >
+    }}
+    >
           <DialogHeader className="pr-8">
             <DialogTitle className="[overflow-wrap:anywhere]">{title}</DialogTitle>
           </DialogHeader>
