@@ -103,14 +103,13 @@ function AppSidebar() {
       <SidebarHeader>
         <div className="flex items-center gap-2">
           <SidebarTrigger aria-label="Close navigation" className="md:hidden" />
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton size="lg" render={<Link to="/" />}>
-                <LayersIcon className="text-primary" />
-                <span className="font-display text-lg">DocStack</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
+          <Link
+            to="/"
+            className="flex items-center gap-2 rounded-md p-2 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          >
+            <LayersIcon className="size-5 text-primary" />
+            <span className="font-display text-lg">DocStack</span>
+          </Link>
         </div>
         <Dropdown label="Switch workspace" value={current.id} onChange={select}
           options={workspaces.map((w) => ({ value: w.id, label: w.name, hint: roleLabels[w.role] }))} />
@@ -135,7 +134,7 @@ function AppSidebar() {
 
 function NavMenu({ items, pathname }: { items: NavItem[]; pathname: string }) {
   return (
-    <SidebarMenu>
+    <SidebarMenu className="gap-2">
       {items.map((item) => {
         const content = (
           <>
