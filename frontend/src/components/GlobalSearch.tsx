@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { FileTextIcon, FileTypeIcon, FolderIcon, SearchIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Separator } from "@/components/ui/separator";
-import VersionBadge from "./VersionBadge";
 import { useRepositories } from "../data/RepositoriesContext";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
 
@@ -49,7 +50,7 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
 
   return (
     <div ref={wrapperRef} className="relative w-full">
-      <InputGroup className="h-9">
+      <InputGroup>
         <InputGroupAddon>
           <SearchIcon aria-hidden="true" />
         </InputGroupAddon>
@@ -82,14 +83,16 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
           className="absolute left-0 right-0 z-50 mt-2 max-h-96 overflow-y-auto rounded-lg bg-popover p-2 text-popover-foreground shadow-md ring-1 ring-foreground/10"
         >
           {!hasResults ? (
-            <div className="p-4 text-center">
-              <p className="text-sm text-muted-foreground">
-                No matching documents or repositories.
-              </p>
-              <Button variant="link" size="sm" className="mt-2" onClick={() => setQuery("")}>
-                Clear search
-              </Button>
-            </div>
+            <Empty>
+              <EmptyHeader>
+                <EmptyDescription>No matching documents or repositories.</EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button variant="link" onClick={() => setQuery("")}>
+                  Clear search
+                </Button>
+              </EmptyContent>
+            </Empty>
           ) : (
             <>
               {matchingDocuments.length > 0 && (
@@ -104,7 +107,7 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
                             {doc.repository}
                           </span>
                         </span>
-                        <VersionBadge version={doc.version} />
+                        <Badge variant="outline">v{doc.version}</Badge>
                       </>
                     );
 
