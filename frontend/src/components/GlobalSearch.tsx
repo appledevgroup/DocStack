@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { useRepositories } from "../data/RepositoriesContext";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
@@ -77,64 +78,69 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
       {open && (
         <div
           id={resultsId}
-          className="absolute left-0 right-0 z-50 mt-2 max-h-96 overflow-y-auto rounded-lg bg-popover p-2 text-popover-foreground shadow-md ring-1 ring-foreground/10"
+          className="absolute left-0 right-0 z-50 mt-2 rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10"
         >
-          {!hasResults ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyDescription>No matching documents or repositories.</EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button variant="link" onClick={() => setQuery("")}>
-                  Clear search
-                </Button>
-              </EmptyContent>
-            </Empty>
-          ) : (
-            <>
-              {matchingDocuments.length > 0 && (
-                <SearchGroup label="Documents">
-                  {matchingDocuments.map((doc) => (
-                    <Item key={doc.id} size="xs" render={<Link to={doc.path} onClick={() => setOpen(false)} />}>
-                      <ItemMedia variant="icon">
-                        {doc.name.endsWith(".pdf") ? <FileTypeIcon /> : <FileTextIcon />}
-                      </ItemMedia>
-                      <ItemContent className="min-w-0">
-                        <ItemTitle className="block max-w-full truncate">{doc.name}</ItemTitle>
-                        <ItemDescription>{doc.repository}</ItemDescription>
-                      </ItemContent>
-                      <ItemActions>
-                        <Badge variant="outline">v{doc.version}</Badge>
-                      </ItemActions>
-                    </Item>
-                  ))}
-                </SearchGroup>
+          {/* A flex column, so the scrolling viewport shrinks to fit max-h. */}
+          <ScrollArea className="flex max-h-96 flex-col">
+            <div className="p-2">
+              {!hasResults ? (
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyDescription>No matching documents or repositories.</EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyContent>
+                    <Button variant="link" onClick={() => setQuery("")}>
+                      Clear search
+                    </Button>
+                  </EmptyContent>
+                </Empty>
+              ) : (
+                <>
+                  {matchingDocuments.length > 0 && (
+                    <SearchGroup label="Documents">
+                      {matchingDocuments.map((doc) => (
+                        <Item key={doc.id} size="xs" render={<Link to={doc.path} onClick={() => setOpen(false)} />}>
+                          <ItemMedia variant="icon">
+                            {doc.name.endsWith(".pdf") ? <FileTypeIcon /> : <FileTextIcon />}
+                          </ItemMedia>
+                          <ItemContent className="min-w-0">
+                            <ItemTitle className="block max-w-full truncate">{doc.name}</ItemTitle>
+                            <ItemDescription>{doc.repository}</ItemDescription>
+                          </ItemContent>
+                          <ItemActions>
+                            <Badge variant="outline">v{doc.version}</Badge>
+                          </ItemActions>
+                        </Item>
+                      ))}
+                    </SearchGroup>
+                  )}
+    
+                  {matchingDocuments.length > 0 && matchingRepositories.length > 0 && (
+                    <Separator className="my-2" />
+                  )}
+    
+                  {matchingRepositories.length > 0 && (
+                    <SearchGroup label="Repositories">
+                      {matchingRepositories.map((repo) => (
+                        <Item
+                          key={repo.name}
+                          size="xs"
+                          render={repo.path ? <Link to={repo.path} onClick={() => setOpen(false)} /> : undefined}
+                        >
+                          <ItemMedia variant="icon">
+                            <FolderIcon className="text-primary" />
+                          </ItemMedia>
+                          <ItemContent className="min-w-0">
+                            <ItemTitle className="block max-w-full truncate">{repo.name}</ItemTitle>
+                          </ItemContent>
+                        </Item>
+                      ))}
+                    </SearchGroup>
+                  )}
+                </>
               )}
-
-              {matchingDocuments.length > 0 && matchingRepositories.length > 0 && (
-                <Separator className="my-2" />
-              )}
-
-              {matchingRepositories.length > 0 && (
-                <SearchGroup label="Repositories">
-                  {matchingRepositories.map((repo) => (
-                    <Item
-                      key={repo.name}
-                      size="xs"
-                      render={repo.path ? <Link to={repo.path} onClick={() => setOpen(false)} /> : undefined}
-                    >
-                      <ItemMedia variant="icon">
-                        <FolderIcon className="text-primary" />
-                      </ItemMedia>
-                      <ItemContent className="min-w-0">
-                        <ItemTitle className="block max-w-full truncate">{repo.name}</ItemTitle>
-                      </ItemContent>
-                    </Item>
-                  ))}
-                </SearchGroup>
-              )}
-            </>
-          )}
+            </div>
+          </ScrollArea>
         </div>
       )}
     </div>
