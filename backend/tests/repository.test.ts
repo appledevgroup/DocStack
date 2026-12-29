@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { checkPagination } from "./pagination.helper.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl || new URL(databaseUrl).pathname !== "/docstack_test") {
@@ -123,6 +124,23 @@ test("owners and editors can create repositories, viewers cannot", async () => {
 
   const asViewer = await request(reposPath(ids.workspace), ids.viewer, "POST", { name: "viewer repo" });
   assert.equal(asViewer.status, 403);
+});
+
+test("Repository listing supports pagination", async () => {
+  for (let i = 1; i <= 3; i++) {
+    const response = await request(
+      reposPath(ids.workspace),
+      ids.owner,
+      "POST",
+      { name: `Pagination Repository ${i}` }
+    );
+
+    assert.equal(response.status, 201);
+  }
+
+  await checkPagination(query =>
+    request(`${reposPath(ids.workspace)}${query}`, ids.owner)
+  );
 });
 
 test("any member can list and fetch, and the results are scoped to the workspace", async () => {

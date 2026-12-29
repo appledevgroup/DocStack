@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { checkPagination } from "./pagination.helper.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -303,4 +304,25 @@ test("Invitation endpoints enforce permissions and token state", async () => {
     inviteeCookie
   );
   assert.equal(expiredAcceptResponse.status, 409);
+});
+test("Invitation listing supports pagination", async () => {
+  const path = `/workspaces/${workspaceId}/invitations`;
+
+  for (let i = 1; i <= 3; i++) {
+    const response = await request(
+      "POST",
+      path,
+      {
+        email: `pagination-${randomUUID()}@example.com`,
+        role: "VIEWER"
+      },
+      ownerCookie
+    );
+
+    assert.equal(response.status, 201);
+  }
+
+  await checkPagination(query =>
+    request("GET", `${path}${query}`, undefined, ownerCookie)
+  );
 });

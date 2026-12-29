@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { checkPagination } from "./pagination.helper.js";
+
 
 if (!process.env.DATABASE_URL || new URL(process.env.DATABASE_URL).pathname !== "/docstack_test") throw new Error("Version tests require the isolated docstack_test database");
 process.env.FRONTEND_ORIGIN = "http://localhost:5173";
@@ -101,6 +103,9 @@ test("version lifecycle preserves history, enforces access and rejects simultane
   const currentDownload = await get(`/files/${fileId}/download`, ids.viewer);
   assert.equal(currentDownload.status, 200);
   assert.equal(await currentDownload.text(), a.status === 201 ? "second version" : "alternate version");
+  await checkPagination(query =>
+  get(`/files/${fileId}/versions${query}`, ids.viewer)
+);
   const history = await get(`/files/${fileId}/versions`, ids.viewer);
   assert.equal(history.status, 200);
   const versions = await history.json() as Array<{ id: string; versionNumber: number; storageKey?: string }>;

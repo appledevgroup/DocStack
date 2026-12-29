@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { checkPagination } from "./pagination.helper.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -306,4 +307,28 @@ test("File and repository lists include the new fields and support paging", asyn
   const repos = await request("GET", `/workspaces/${workspaceId}/repositories`, undefined, owner.cookie);
   const repo = ((await repos.json()) as { id: string; fileCount: number }[]).find((r) => r.id === repositoryId);
   assert.equal(repo?.fileCount, 2);
+});
+
+test("Folder listing supports pagination", async () => {
+  const repositoryId = await createRepository();
+
+  for (let i = 1; i <= 3; i++) {
+    const response = await request(
+      "POST",
+      folderPath(repositoryId),
+      { name: `Pagination Folder ${i}` },
+      owner.cookie
+    );
+
+    assert.equal(response.status, 201);
+  }
+
+  await checkPagination(query =>
+    request(
+      "GET",
+      `${folderPath(repositoryId)}${query}`,
+      undefined,
+      owner.cookie
+    )
+  );
 });

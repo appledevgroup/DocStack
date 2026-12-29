@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { checkPagination } from "./pagination.helper.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl || new URL(databaseUrl).pathname !== "/docstack_test") {
@@ -63,6 +64,9 @@ test("membership uses real sessions, workspace-specific roles and transactional 
   assert.equal(listing.status, 200);
   const list = await listing.json() as Array<{ id: string; name: string; role: string; joinedAt: string }>;
   assert.equal(list.length, 3);
+  await checkPagination(query =>
+  request(ids.workspace, query, ids.viewer)
+);
   assert.deepEqual(Object.keys(list[0]!).sort(), ["id", "joinedAt", "name", "role"]);
   // A user who owns one workspace is only a viewer in the other.
   assert.equal((await request(ids.otherWorkspace, `/${ids.editor}`, ids.owner, "DELETE")).status, 403);

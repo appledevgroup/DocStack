@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { checkPagination } from "./pagination.helper.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -227,4 +228,25 @@ test("Members see the workspace with their own role", async () => {
   const listResponse = await request("GET", "/workspaces", undefined, viewer.cookie);
   const listed = (await listResponse.json()) as WorkspaceBody[];
   assert.deepEqual(listed.map((w) => [w.id, w.role]), [[created.id, "VIEWER"]]);
+});
+
+test("Workspace listing supports pagination", async () => {
+  for (let i = 1; i <= 3; i++) {
+    const response = await request(
+      "POST",
+      "/workspaces",
+      { name: `Pagination Workspace ${i}` },
+      owner.cookie
+    );
+
+    assert.equal(response.status, 201);
+
+    const workspace = (await response.json()) as WorkspaceBody;
+
+    workspaceIds.push(workspace.id);
+  }
+
+  await checkPagination(query =>
+    request("GET", `/workspaces${query}`, undefined, owner.cookie)
+  );
 });

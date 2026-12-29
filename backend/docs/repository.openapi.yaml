@@ -43,6 +43,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/OriginHeader'
         - $ref: '#/components/parameters/WorkspaceId'
+      
       requestBody:
         required: true
         content:
@@ -95,14 +96,18 @@ paths:
       operationId: listRepositories
       description: |
         Available to any member of the workspace.
-        Returns every repository in the workspace, newest first.
-        Returns an empty array when the workspace has none. Each item includes
-        fileCount and updatedAt; updatedAt falls back to repository creation time
+        Returns repositories ordered by newest first.
+        Supports optional limit and offset pagination.
+        Returns an empty array when no matching repositories remain.
+        Each item includes fileCount and updatedAt.
+        updatedAt falls back to repository creation time
         when there are no active files.
       security:
         - cookieAuth: []
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
       responses:
         '200':
           description: Repositories in the workspace
@@ -118,6 +123,16 @@ paths:
                       properties:
                         fileCount: { type: integer, minimum: 0 }
                         updatedAt: { type: string, format: date-time }
+        '400':
+          description: Invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: limit must be 1–100 and offset must be 0–100000
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -179,6 +194,27 @@ components:
         Browser requests must include credentials.
 
   parameters:
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of records to return. Defaults to 100 when only offset is provided. Omitting both parameters returns all matching records.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+      example: 10
+    Offset:
+      name: offset
+      in: query
+      required: false
+      description: Number of records to skip before returning results.
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 100000
+        default: 0
+      example: 20  
     OriginHeader:
       name: Origin
       in: header
