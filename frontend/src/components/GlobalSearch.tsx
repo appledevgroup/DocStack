@@ -5,13 +5,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { useRepositories } from "../data/RepositoriesContext";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
-
-const resultClass =
-  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm";
-const resultLinkClass = `${resultClass} outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50`;
 
 export default function GlobalSearch({ workspaceName }: { workspaceName: string }) {
   const { files } = useWorkshopItems();
@@ -97,67 +94,43 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
             <>
               {matchingDocuments.length > 0 && (
                 <SearchGroup label="Documents">
-                  {matchingDocuments.map((doc) => {
-                    const content = (
-                      <>
-                        {doc.name.endsWith(".pdf") ? <FileTypeIcon className="shrink-0 size-4" /> : <FileTextIcon className="shrink-0 size-4" />}
-                        <span className="flex min-w-0 flex-1 flex-col">
-                          <span className="truncate">{doc.name}</span>
-                          <span className="text-xs text-muted-foreground">
-                            {doc.repository}
-                          </span>
-                        </span>
+                  {matchingDocuments.map((doc) => (
+                    <Item key={doc.id} size="xs" render={<Link to={doc.path} onClick={() => setOpen(false)} />}>
+                      <ItemMedia variant="icon">
+                        {doc.name.endsWith(".pdf") ? <FileTypeIcon /> : <FileTextIcon />}
+                      </ItemMedia>
+                      <ItemContent className="min-w-0">
+                        <ItemTitle className="block max-w-full truncate">{doc.name}</ItemTitle>
+                        <ItemDescription>{doc.repository}</ItemDescription>
+                      </ItemContent>
+                      <ItemActions>
                         <Badge variant="outline">v{doc.version}</Badge>
-                      </>
-                    );
-
-                    return doc.path ? (
-                      <Link
-                        key={doc.id}
-                        to={doc.path}
-                        onClick={() => setOpen(false)}
-                        className={resultLinkClass}
-                      >
-                        {content}
-                      </Link>
-                    ) : (
-                      <div key={doc.id} className={resultClass}>
-                        {content}
-                      </div>
-                    );
-                  })}
+                      </ItemActions>
+                    </Item>
+                  ))}
                 </SearchGroup>
               )}
 
               {matchingDocuments.length > 0 && matchingRepositories.length > 0 && (
-                <Separator className="my-1.5" />
+                <Separator className="my-2" />
               )}
 
               {matchingRepositories.length > 0 && (
                 <SearchGroup label="Repositories">
-                  {matchingRepositories.map((repo) => {
-                    const content = (
-                      <>
-                        <FolderIcon className="shrink-0 size-4 text-primary" />
-                        <span className="truncate">{repo.name}</span>
-                      </>
-                    );
-
-                    return repo.path ? (
-                      <Link
-                        key={repo.name}
-                        to={repo.path}
-                        onClick={() => setOpen(false)}
-                        className={resultLinkClass}
-                      >
-                        {content}
-                      </Link>
-                    ) : (
-                      <div key={repo.name} className={resultClass}>
-                        {content}
-                      </div>
-                    );
-                  })}
+                  {matchingRepositories.map((repo) => (
+                    <Item
+                      key={repo.name}
+                      size="xs"
+                      render={repo.path ? <Link to={repo.path} onClick={() => setOpen(false)} /> : undefined}
+                    >
+                      <ItemMedia variant="icon">
+                        <FolderIcon className="text-primary" />
+                      </ItemMedia>
+                      <ItemContent className="min-w-0">
+                        <ItemTitle className="block max-w-full truncate">{repo.name}</ItemTitle>
+                      </ItemContent>
+                    </Item>
+                  ))}
                 </SearchGroup>
               )}
             </>
@@ -171,7 +144,7 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
 function SearchGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="px-3 py-1.5 text-xs font-medium text-muted-foreground">
+      <p className="px-2.5 py-1.5 text-xs font-medium text-muted-foreground">
         {label}
       </p>
       {children}

@@ -1,6 +1,7 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -17,7 +18,6 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { cn } from "@/lib/utils";
 import Dropdown from "./Dropdown";
 import { roleLabels } from "../data/team";
 import { useWorkspace } from "../data/WorkspaceContext";
@@ -204,23 +204,21 @@ function NotificationsMenu() {
           </Button>
         </PopoverHeader>
         <Separator />
-        <ul className="divide-y">
+        <ItemGroup>
           {items.map((item) => (
-            <li
-              key={item.id}
-              className={cn("flex items-start gap-2.5 p-2", !item.read && "bg-muted/50")}
-            >
-              <span
-                aria-hidden="true"
-                className={cn("mt-1.5 size-2 shrink-0 rounded-full", item.read ? "bg-border" : "bg-primary")}
-              />
-              <div className="min-w-0">
-                <p className="text-sm">{item.title}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{item.time}</p>
-              </div>
-            </li>
+            <Item key={item.id} role="listitem" size="xs" variant={item.read ? "default" : "muted"}>
+              <ItemContent className="min-w-0">
+                <ItemTitle>{item.title}</ItemTitle>
+                <ItemDescription>{item.time}</ItemDescription>
+              </ItemContent>
+              {!item.read && (
+                <ItemActions>
+                  <Badge>New</Badge>
+                </ItemActions>
+              )}
+            </Item>
           ))}
-        </ul>
+        </ItemGroup>
       </PopoverContent>
     </Popover>
   );
