@@ -1,4 +1,5 @@
 import { db } from "../config/database.js";
+import type { Page } from "../utils/pagination.js";
 
 export type MemberRole = "OWNER" | "EDITOR" | "VIEWER";
 export type EditableRole = "EDITOR" | "VIEWER";
@@ -19,13 +20,15 @@ async function withWorkspace<T>(workspaceId: string, action: (tx: Parameters<Par
 }
 
 export const membershipService = {
-  async list(workspaceId: string, actorId: string) {
+  async list(workspaceId: string, actorId: string, page?: Page) {
     return withWorkspace(workspaceId, async (tx) => {
       const actor = await tx.orm.public.WorkspaceMember.where({ workspaceId, userId: actorId }).first();
       if (!actor) throw new MembershipError(403, "FORBIDDEN", "Workspace membership required");
-      const members = await tx.orm.public.WorkspaceMember.where({ workspaceId })
+      let query = tx.orm.public.WorkspaceMember.where({ workspaceId })
         .include("user", (user) => user.select("id", "name"))
-        .orderBy((member) => member.joinedAt.asc()).all();
+        .orderBy([member => member.joinedAt.asc(), member => member.userId.asc()]);
+      if (page) query = query.offset(page.offset).limit(page.limit);
+      const members = await query.all();
       return members.map((member) => {
         if (!member.user) throw new Error("Membership refers to a missing user");
         return { id: member.user.id, name: member.user.name, role: member.role, joinedAt: member.joinedAt };

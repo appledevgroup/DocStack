@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { db } from "../config/database.js";
 import type { CreateInvitationInput } from "../validators/invitation.validator.js";
+import type { Page } from "../utils/pagination.js";
 
 const INVITATION_DURATION_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -46,7 +47,8 @@ export async function createInvitation(
 
 export async function listPendingInvitations(
   workspaceId: string,
-  requesterId: string
+  requesterId: string,
+  page?: Page
 ) {
   const workspace = await db.orm.public.Workspace
     .where({ id: workspaceId })
@@ -62,12 +64,15 @@ export async function listPendingInvitations(
     );
   }
 
-  const invitations = await db.orm.public.Invitation
+  const now = new Date();
+  let query = db.orm.public.Invitation
     .where({ workspaceId, acceptedAt: null, revokedAt: null })
-    .all();
+    .where(invitation => invitation.expiresAt.gt(now))
+    .orderBy([invitation => invitation.createdAt.desc(), invitation => invitation.id.desc()]);
+  if (page) query = query.offset(page.offset).limit(page.limit);
+  const invitations = await query.all();
 
   return invitations
-    .filter((invitation) => new Date(invitation.expiresAt).getTime() > Date.now())
     .map((invitation) => ({
       id: invitation.id,
       email: invitation.email,

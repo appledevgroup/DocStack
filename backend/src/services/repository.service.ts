@@ -5,6 +5,7 @@ import {
   type WorkspaceRole,
 } from "./workspace.service.js";
 import type { CreateRepositoryInput } from "../validators/repository.validator.js";
+import type { Page } from "../utils/pagination.js";
 
 export class RepositoryNotFoundError extends Error {}
 export class InsufficientRoleError extends Error {}
@@ -106,14 +107,16 @@ export async function createRepository(
 /** Any member can list the repositories in their workspace. */
 export async function listRepositories(
   workspaceId: string,
-  userId: string
+  userId: string,
+  page?: Page
 ): Promise<(RepositorySummary & { fileCount: number; updatedAt: Date })[]> {
   await requireWorkspaceRole(workspaceId, userId);
 
-  const repos = await db.orm.public.Repository
+  let query = db.orm.public.Repository
     .where({ workspaceId })
-    .orderBy((repo) => repo.createdAt.desc())
-    .all();
+    .orderBy([repo => repo.createdAt.desc(), repo => repo.id.desc()]);
+  if (page) query = query.offset(page.offset).limit(page.limit);
+  const repos = await query.all();
 
   return Promise.all(
     repos.map(async (repo) => {

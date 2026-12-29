@@ -57,12 +57,26 @@ paths:
     get:
       operationId: listWorkspaces
       summary: List workspaces the user belongs to
+      description: Returns workspaces ordered by most recently joined first. Supports optional limit and offset pagination.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
       responses:
         '200':
           description: Workspace array
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/Workspace' } }
+        '400':
+          description: Invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: limit must be 1–100 and offset must be 0–100000
         '401': { description: Authentication required }
   /workspaces/{workspaceId}:
     parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
@@ -88,12 +102,26 @@ paths:
     get:
       operationId: listMembers
       summary: List workspace members
+      description: Returns workspace members ordered by earliest joined first. Supports optional limit and offset pagination.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
       responses:
         '200':
           description: Workspace members
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/Member' } }
+        '400':
+          description: Invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: limit must be 1–100 and offset must be 0–100000
         '401': { description: Authentication required }
         '403': { description: Membership required }
         '404': { description: Workspace not found }
@@ -167,12 +195,26 @@ paths:
     get:
       operationId: listInvitations
       summary: List pending invitations (owner only)
+      description: Returns pending invitations ordered by newest first. Supports optional limit and offset pagination.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
       responses:
         '200':
           description: Pending invitations without tokens
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/Invitation' } }
+        '400':
+          description: Invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: limit must be 1–100 and offset must be 0–100000
         '401': { description: Authentication required }
         '403': { description: Owner permission required }
         '404': { description: Workspace not found }
@@ -251,15 +293,66 @@ paths:
     get:
       operationId: listFolders
       summary: List folders in a repository
+      description: Returns folders ordered by newest first. Supports optional limit and offset pagination.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
       responses:
         '200':
           description: Folder array
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/Folder' } }
+        '400':
+          description: Invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: limit must be 1–100 and offset must be 0–100000
         '401': { description: Authentication required }
         '403': { description: Repository membership required }
         '404': { description: Repository not found }
+  /folders/{folderId}:
+    parameters:
+      - { name: folderId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: '#/components/parameters/Origin' }
+    patch:
+      operationId: renameFolder
+      summary: Rename a folder
+      description: Requires an owner or editor in the workspace.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '200':
+          description: Renamed folder
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Folder' }
+        '400': { description: Invalid input }
+        '401': { description: Authentication required }
+        '403': { description: Origin rejected or insufficient permission }
+        '404': { description: Folder not found or inaccessible }
+    delete:
+      operationId: deleteFolder
+      summary: Delete a folder and its descendants
+      description: Requires an owner or editor. Files in the subtree are soft deleted.
+      responses:
+        '204': { description: Folder deleted }
+        '401': { description: Authentication required }
+        '403': { description: Origin rejected or insufficient permission }
+        '404': { description: Folder not found or inaccessible }
   /workspaces/{workspaceId}/activity:
     parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
     get:
@@ -295,6 +388,27 @@ components:
     WorkspaceId: { name: workspaceId, in: path, required: true, schema: { type: string } }
     UserId: { name: userId, in: path, required: true, schema: { type: string } }
     Origin: { name: Origin, in: header, required: true, schema: { type: string }, description: Must match FRONTEND_ORIGIN for write requests }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of records to return. Defaults to 100 when only offset is provided. Omitting both parameters returns all matching records.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+      example: 10
+    Offset:
+      name: offset
+      in: query
+      required: false
+      description: Number of records to skip before returning results.
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 100000
+        default: 0
+      example: 20
   schemas:
     Workspace:
       type: object

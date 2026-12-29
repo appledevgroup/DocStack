@@ -1,5 +1,6 @@
 import { db } from "../config/database.js";
 import type { CreateFolderInput } from "../validators/folder.validator.js";
+import type { Page } from "../utils/pagination.js";
 
 export class RepositoryNotFoundError extends Error {}
 export class NotRepositoryMemberError extends Error {}
@@ -65,13 +66,16 @@ export async function createFolder(
 
 export async function listFolders(
   repositoryId: string,
-  userId: string
+  userId: string,
+  page?: Page
 ) {
   await getRepositoryRole(repositoryId, userId);
 
-  const folders = await db.orm.public.Folder
+  let query = db.orm.public.Folder
     .where({ repositoryId })
-    .all();
+    .orderBy([folder => folder.createdAt.desc(), folder => folder.id.desc()]);
+  if (page) query = query.offset(page.offset).limit(page.limit);
+  const folders = await query.all();
 
   return folders;
 }

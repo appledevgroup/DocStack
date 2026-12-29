@@ -3,6 +3,7 @@ import type {
   Response,
   NextFunction,
 } from "express";
+import { PaginationError } from "../utils/pagination.js";
 
 import {
   RepositoryNotFoundError,
@@ -25,6 +26,11 @@ export function errorHandler(
 ): void {
   if (res.headersSent) {
     next(error);
+    return;
+  }
+
+  if (error instanceof PaginationError) {
+    res.status(400).json({ message: error.message });
     return;
   }
 

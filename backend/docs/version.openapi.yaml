@@ -18,12 +18,26 @@ paths:
     get:
       summary: List active files in the repository, most recently updated first
       operationId: listFiles
+      description: Supports optional limit and offset pagination across active files in the repository.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
       responses:
         '200':
           description: File metadata for all folders and the repository root
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/File' } }
+        '400':
+          description: Invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: limit must be 1–100 and offset must be 0–100000
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -128,12 +142,26 @@ paths:
     get:
       summary: List versions, newest first
       operationId: listVersions
+      description: Returns file versions ordered by descending version number. Supports optional limit and offset pagination.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
       responses:
         '200':
           description: Version history
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/Version' } }
+        '400':
+          description: Invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: limit must be 1–100 and offset must be 0–100000
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -236,6 +264,27 @@ components:
     FileId: { name: fileId, in: path, required: true, schema: { type: string } }
     VersionId: { name: versionId, in: path, required: true, schema: { type: string } }
     Origin: { name: Origin, in: header, required: true, schema: { type: string }, description: Must match FRONTEND_ORIGIN }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of records to return. Defaults to 100 when only offset is provided. Omitting both parameters returns all matching records.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+      example: 10
+    Offset:
+      name: offset
+      in: query
+      required: false
+      description: Number of records to skip before returning results.
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 100000
+        default: 0
+      example: 20
   schemas:
     File:
       type: object
