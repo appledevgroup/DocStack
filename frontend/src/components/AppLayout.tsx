@@ -1,9 +1,4 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
-import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
-import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
   SidebarContent,
@@ -21,11 +16,10 @@ import {
 import Dropdown from "./Dropdown";
 import { roleLabels } from "../data/team";
 import { useWorkspace } from "../data/WorkspaceContext";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import Status from "./Status";
 import {
-  BellIcon,
   ChartLineIcon,
   FolderIcon,
   HouseIcon,
@@ -35,7 +29,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import GlobalSearch from "./GlobalSearch";
-import { currentUser, notifications } from "../data/dashboard";
+import NotificationsMenu from "./NotificationsMenu";
+import { currentUser } from "../data/dashboard";
 
 type NavItem = {
   label: string;
@@ -170,55 +165,4 @@ function NavMenu({ items, pathname }: { items: NavItem[]; pathname: string }) {
 /** Nested routes keep their section active, except under "/", which matches everything. */
 function isCurrentRoute(to: string, pathname: string) {
   return pathname === to || (to !== "/" && pathname.startsWith(`${to}/`));
-}
-
-function NotificationsMenu() {
-  const [all, setItems] = useState(notifications);
-  const { current } = useWorkspace();
-  const items = current.id === "w1" ? all : [];
-  const unread = items.filter((item) => !item.read).length;
-
-  return (
-    <Popover>
-      <PopoverTrigger
-        render={<Button variant="ghost" size="icon" className="relative" />}
-        aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-      >
-        <BellIcon />
-        {unread > 0 && (
-          <Badge className="absolute -top-2 -right-2 px-1.5">{unread}</Badge>
-        )}
-      </PopoverTrigger>
-
-      <PopoverContent align="end">
-        <PopoverHeader className="flex-row items-center justify-between">
-          <PopoverTitle>Notifications</PopoverTitle>
-          <Button
-            variant="link"
-            size="sm"
-            disabled={unread === 0}
-            onClick={() => setItems((list) => list.map((item) => ({ ...item, read: true })))}
-          >
-            Mark all read
-          </Button>
-        </PopoverHeader>
-        <Separator />
-        <ItemGroup>
-          {items.map((item) => (
-            <Item key={item.id} role="listitem" size="xs" variant={item.read ? "default" : "muted"}>
-              <ItemContent className="min-w-0">
-                <ItemTitle>{item.title}</ItemTitle>
-                <ItemDescription>{item.time}</ItemDescription>
-              </ItemContent>
-              {!item.read && (
-                <ItemActions>
-                  <Badge>New</Badge>
-                </ItemActions>
-              )}
-            </Item>
-          ))}
-        </ItemGroup>
-      </PopoverContent>
-    </Popover>
-  );
 }
