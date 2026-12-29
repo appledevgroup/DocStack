@@ -1,8 +1,23 @@
+import { Button } from "@/components/ui/button";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarSeparator,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
 import Dropdown from "./Dropdown";
 import { roleLabels } from "../data/team";
 import { useWorkspace } from "../data/WorkspaceContext";
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import Status from "./Status";
 import {
   BellIcon,
@@ -10,7 +25,6 @@ import {
   FolderIcon,
   HouseIcon,
   LayersIcon,
-  MenuIcon,
   SettingsIcon,
   UsersIcon,
   XIcon,
@@ -31,144 +45,31 @@ const navItems: NavItem[] = [
   { label: "Activity", icon: ChartLineIcon, to: "/activity" },
 ];
 
-const activeNavClass = "border-secondary-border bg-secondary-container text-on-secondary-container";
+const footerItems: NavItem[] = [
+  { label: "Members & access", icon: UsersIcon, to: "/members" },
+  { label: "Workspace settings", icon: SettingsIcon },
+];
 
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary";
+// Separator is w-full by default, which overflows once it has side margins.
+const separatorClass = "mx-4 data-horizontal:w-auto";
 
 /** Sidebar + top header shell for signed-in pages. */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { workspaces, current, select } = useWorkspace();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const location = useLocation();
+  const { current } = useWorkspace();
   const [params, setParams] = useSearchParams();
   // Preview only: add ?state=loading or ?state=error to any page.
   const preview = params.get("state");
 
-  // Close the mobile drawer whenever the route changes.
-  useEffect(() => setSidebarOpen(false), [location.pathname]);
-
-  useEffect(() => {
-    if (!sidebarOpen) return;
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setSidebarOpen(false);
-    }
-
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [sidebarOpen]);
-
   return (
-    <div className="flex min-h-screen bg-canvas font-body text-on-canvas">
-      <aside
-        id="app-sidebar"
-        className={`fixed inset-y-0 left-0 z-40 flex w-60 flex-col justify-between border-r border-outline bg-canvas transition-[translate,visibility] duration-200 lg:visible lg:static lg:translate-x-0 ${
-          sidebarOpen ? "translate-x-0" : "invisible -translate-x-full"
-        }`}
-      >
-        <div className="flex flex-col">
-          <div className="flex h-16 items-center gap-3 px-5">
-            <button
-              type="button"
-              aria-label="Close navigation"
-              onClick={() => setSidebarOpen(false)}
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-primary hover:bg-surface-elevated lg:hidden ${focusRing}`}
-            >
-              <XIcon className="size-[22px]" />
-            </button>
-            <Link to="/" className={`flex items-center gap-2.5 rounded-lg ${focusRing}`}>
-              <LayersIcon className="size-[22px] text-primary" />
-              <span className="font-display text-lg tracking-tight text-on-canvas">
-                DocStack
-              </span>
-            </Link>
-          </div>
-
-          <div className="mx-4 border-t border-outline" />
-
-          <div className="px-4 py-4">
-            <Dropdown label="Switch workspace" value={current.id} onChange={select}
-              options={workspaces.map((w) => ({ value: w.id, label: w.name, hint: roleLabels[w.role] }))} />
-          </div>
-
-          <div className="mx-4 mb-3 border-t border-outline" />
-
-          <nav aria-label="Primary" className="flex flex-col gap-1.5 px-3">
-            {navItems.map((item) =>
-              item.to ? (
-                <NavLink
-                  key={item.label}
-                  to={item.to}
-                  end={item.to === "/"}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-full border px-4 py-2.5 text-label transition-colors duration-150 ${focusRing} ${
-                      isActive
-                        ? activeNavClass
-                        : "border-transparent text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface"
-                    }`
-                  }
-                >
-                  <item.icon className="size-[20px] text-secondary" />
-                  {item.label}
-                </NavLink>
-              ) : (
-                <span
-                  key={item.label}
-                  aria-disabled="true"
-                  title="Coming soon"
-                  className="flex cursor-not-allowed items-center gap-3 rounded-full border border-transparent px-4 py-2.5 text-label text-on-surface-muted/60"
-                >
-                  <item.icon className="size-[20px] text-secondary/50" />
-                  {item.label}
-                </span>
-              )
-            )}
-          </nav>
-        </div>
-
-        <div className="flex flex-col gap-1 border-t border-outline p-4">
-          <Link to="/members" className={`flex items-center gap-3 rounded-lg px-3 py-2 text-body text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface ${focusRing}`}>
-            <UsersIcon className="size-[18px]" />
-            Members & access
-          </Link>
-          {[
-            { label: "Workspace settings", icon: SettingsIcon },
-          ].map((item) => (
-            <span
-              key={item.label}
-              aria-disabled="true"
-              title="Coming soon"
-              className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-body text-on-surface-muted/60"
-            >
-              <item.icon className="size-[18px]" />
-              {item.label}
-            </span>
-          ))}
-        </div>
-      </aside>
-
-      {sidebarOpen && (
-        <div
-          aria-hidden="true"
-          onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-30 bg-canvas/80 lg:hidden"
-        />
-      )}
+    // `open` pins the desktop sidebar: SidebarTrigger is mobile only, so there
+    // would be no button to bring it back after the Ctrl+B shortcut hid it.
+    <SidebarProvider open>
+      <AppSidebar />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-outline-subtle bg-canvas/85 px-4 backdrop-blur md:px-8">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b bg-background/85 px-4 backdrop-blur md:px-8">
           <div className="flex max-w-md flex-1 items-center gap-3">
-            <button
-              type="button"
-              aria-label="Open navigation menu"
-              aria-controls="app-sidebar"
-              aria-expanded={sidebarOpen}
-              onClick={() => setSidebarOpen(true)}
-              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-primary hover:bg-surface-elevated lg:hidden ${focusRing}`}
-            >
-              <MenuIcon className="size-[22px]" />
-            </button>
+            <SidebarTrigger aria-label="Open navigation menu" aria-haspopup="dialog" size="icon-lg" className="md:hidden" />
             <GlobalSearch workspaceName={current.name} />
           </div>
 
@@ -188,9 +89,108 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {children}
         </Status>
       </div>
-    </div>
+    </SidebarProvider>
   );
 }
+
+function AppSidebar() {
+  const { workspaces, current, select } = useWorkspace();
+  const { setOpenMobile } = useSidebar();
+  const { pathname } = useLocation();
+
+  // Close the mobile menu whenever the route changes.
+  useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
+
+  return (
+    <Sidebar>
+      <SidebarHeader className="gap-0 p-0">
+        <div className="flex h-16 items-center gap-2 px-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Close navigation"
+            className="md:hidden"
+            onClick={() => setOpenMobile(false)}
+          >
+            <XIcon />
+          </Button>
+          <Link
+            to="/"
+            className="flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50"
+          >
+            <LayersIcon className="size-[22px] text-primary" />
+            <span className="font-display text-lg tracking-tight">DocStack</span>
+          </Link>
+        </div>
+        <SidebarSeparator className={separatorClass} />
+        <div className="p-4">
+          <Dropdown label="Switch workspace" value={current.id} onChange={select}
+            options={workspaces.map((w) => ({ value: w.id, label: w.name, hint: roleLabels[w.role] }))} />
+        </div>
+        <SidebarSeparator className={separatorClass} />
+      </SidebarHeader>
+
+      <SidebarContent>
+        <nav aria-label="Primary">
+          <SidebarGroup>
+            <NavMenu items={navItems} pathname={pathname} />
+          </SidebarGroup>
+        </nav>
+      </SidebarContent>
+
+      <SidebarSeparator className={separatorClass} />
+      <SidebarFooter>
+        <NavMenu items={footerItems} pathname={pathname} />
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+
+function NavMenu({ items, pathname }: { items: NavItem[]; pathname: string }) {
+  return (
+    <SidebarMenu className="gap-1">
+      {items.map((item) => {
+        const content = (
+          <>
+            <item.icon />
+            <span>{item.label}</span>
+          </>
+        );
+
+        if (!item.to) {
+          return (
+            <SidebarMenuItem key={item.label} title="Coming soon">
+              <SidebarMenuButton render={<span aria-disabled="true" />} className="h-10">
+                {content}
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          );
+        }
+
+        const isActive = isCurrentRoute(item.to, pathname);
+        return (
+          <SidebarMenuItem key={item.label}>
+            <SidebarMenuButton
+              render={<Link to={item.to} aria-current={isActive ? "page" : undefined} />}
+              isActive={isActive}
+              className="h-10"
+            >
+              {content}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        );
+      })}
+    </SidebarMenu>
+  );
+}
+
+/** Nested routes keep their section active, except under "/", which matches everything. */
+function isCurrentRoute(to: string, pathname: string) {
+  return pathname === to || (to !== "/" && pathname.startsWith(`${to}/`));
+}
+
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary";
 
 function NotificationsMenu() {
   const [open, setOpen] = useState(false);
