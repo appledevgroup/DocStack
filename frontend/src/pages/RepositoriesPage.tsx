@@ -57,7 +57,7 @@ export default function RepositoriesPage() {
           )}
         </div>
 
-        <ul className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3">
+        <ul className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-3">
           {repositories.map((repo) => (
             <li key={repo.name} className="min-w-0">
               <RepositoryCard

@@ -29,9 +29,9 @@ export default function HomePage() {
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 py-8 md:px-8">
         <section
           aria-labelledby="welcome-heading"
-          className="grid grid-cols-1 items-center gap-8 md:grid-cols-12"
+          className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12"
         >
-          <div className="flex flex-col items-start gap-6 md:col-span-7">
+          <div className="flex flex-col items-start gap-6 lg:col-span-7">
             <h1
               id="welcome-heading"
               className="font-display text-display-mobile text-on-canvas md:text-display"
@@ -62,7 +62,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="hidden justify-center sm:flex md:col-span-5 md:justify-end">
+          <div className="hidden justify-center sm:flex lg:col-span-5 lg:justify-end">
             <DocumentStack />
           </div>
         </section>
@@ -86,7 +86,7 @@ export default function HomePage() {
           <h2 id="top-repos-heading" className="font-display text-headline text-on-canvas">
             Top repositories
           </h2>
-          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3 md:max-lg:grid-cols-1">
             {repositories.slice(0, TOP_REPOSITORY_COUNT).map((repo) => (
               <RepositoryCard
                 key={repo.name}

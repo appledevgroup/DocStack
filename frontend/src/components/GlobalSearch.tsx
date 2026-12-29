@@ -1,13 +1,15 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { FileTextIcon, FileTypeIcon, FolderIcon, SearchIcon } from "lucide-react";
-import VersionBadge from "./VersionBadge";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import { useRepositories } from "../data/RepositoriesContext";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
-
-const resultClass =
-  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-body text-on-surface";
-const resultLinkClass = `${resultClass} hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary`;
 
 export default function GlobalSearch({ workspaceName }: { workspaceName: string }) {
   const { files } = useWorkshopItems();
@@ -45,118 +47,102 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
   const hasResults = matchingDocuments.length > 0 || matchingRepositories.length > 0;
 
   return (
-    <div ref={wrapperRef} className="relative w-full">
-      <SearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 size-[18px] text-on-surface-muted" />
-      <input
-        type="search"
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onKeyDown={(event) => {
-          // First Escape closes the results; a search input would otherwise
-          // clear itself, fire onChange and reopen them.
-          if (event.key === "Escape" && open) {
-            event.preventDefault();
-            setOpen(false);
-          }
-        }}
-        aria-label={`Search documents and repositories in ${workspaceName}`}
-        aria-controls={open ? resultsId : undefined}
-        placeholder="Search documents, repositories…"
-        autoComplete="off"
-        className="w-full rounded-full border border-outline bg-surface-elevated py-2 pl-10 pr-4 text-body text-on-surface placeholder:text-on-surface-muted/70 focus:border-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
-      />
+    // Not positioned on mobile, so the results panel spans the header instead of
+    // the narrow search box.
+    <div ref={wrapperRef} className="w-full md:relative">
+      <InputGroup>
+        <InputGroupAddon>
+          <SearchIcon aria-hidden="true" />
+        </InputGroupAddon>
+        <InputGroupInput
+          type="search"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={(event) => {
+            // First Escape closes the results; a search input would otherwise
+            // clear itself, fire onChange and reopen them.
+            if (event.key === "Escape" && open) {
+              event.preventDefault();
+              setOpen(false);
+            }
+          }}
+          aria-label={`Search documents and repositories in ${workspaceName}`}
+          aria-controls={open ? resultsId : undefined}
+          placeholder="Search documents, repositories…"
+          autoComplete="off"
+        />
+      </InputGroup>
 
       {open && (
         <div
           id={resultsId}
-          className="absolute left-0 right-0 z-50 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-outline bg-surface p-2 shadow-lg"
+          className="absolute inset-x-4 top-full z-50 mt-2 md:inset-x-0 rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10"
         >
-          {!hasResults ? (
-            <div className="p-4 text-center">
-              <p className="text-body text-on-surface-muted">
-                No matching documents or repositories.
-              </p>
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                className="mt-2 rounded text-label-md text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                Clear search
-              </button>
+          {/* A flex column, so the scrolling viewport shrinks to fit max-h. */}
+          <ScrollArea className="flex max-h-96 flex-col">
+            <div className="p-2">
+              {!hasResults ? (
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyDescription>No matching documents or repositories.</EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyContent>
+                    <Button variant="link" onClick={() => setQuery("")}>
+                      Clear search
+                    </Button>
+                  </EmptyContent>
+                </Empty>
+              ) : (
+                <>
+                  {matchingDocuments.length > 0 && (
+                    <SearchGroup label="Documents">
+                      {matchingDocuments.map((doc) => (
+                        <Item key={doc.id} size="xs" render={<Link to={doc.path} onClick={() => setOpen(false)} />}>
+                          <ItemMedia variant="icon">
+                            {doc.name.endsWith(".pdf") ? <FileTypeIcon /> : <FileTextIcon />}
+                          </ItemMedia>
+                          <ItemContent className="min-w-0">
+                            <ItemTitle className="block max-w-full truncate">{doc.name}</ItemTitle>
+                            <ItemDescription>{doc.repository}</ItemDescription>
+                          </ItemContent>
+                          <ItemActions>
+                            <Badge variant="outline">v{doc.version}</Badge>
+                          </ItemActions>
+                        </Item>
+                      ))}
+                    </SearchGroup>
+                  )}
+    
+                  {matchingDocuments.length > 0 && matchingRepositories.length > 0 && (
+                    <Separator className="my-2" />
+                  )}
+    
+                  {matchingRepositories.length > 0 && (
+                    <SearchGroup label="Repositories">
+                      {matchingRepositories.map((repo) => (
+                        <Item
+                          key={repo.name}
+                          size="xs"
+                          render={repo.path ? <Link to={repo.path} onClick={() => setOpen(false)} /> : undefined}
+                        >
+                          <ItemMedia variant="icon">
+                            <FolderIcon className="text-primary" />
+                          </ItemMedia>
+                          <ItemContent className="min-w-0">
+                            <ItemTitle className="block max-w-full truncate">{repo.name}</ItemTitle>
+                          </ItemContent>
+                        </Item>
+                      ))}
+                    </SearchGroup>
+                  )}
+                </>
+              )}
             </div>
-          ) : (
-            <>
-              {matchingDocuments.length > 0 && (
-                <SearchGroup label="Documents">
-                  {matchingDocuments.map((doc) => {
-                    const content = (
-                      <>
-                        {doc.name.endsWith(".pdf") ? <FileTypeIcon className="shrink-0 size-[18px]" /> : <FileTextIcon className="shrink-0 size-[18px]" />}
-                        <span className="flex min-w-0 flex-1 flex-col">
-                          <span className="truncate">{doc.name}</span>
-                          <span className="text-label-sm text-on-surface-muted">
-                            {doc.repository}
-                          </span>
-                        </span>
-                        <VersionBadge version={doc.version} />
-                      </>
-                    );
-
-                    return doc.path ? (
-                      <Link
-                        key={doc.id}
-                        to={doc.path}
-                        onClick={() => setOpen(false)}
-                        className={resultLinkClass}
-                      >
-                        {content}
-                      </Link>
-                    ) : (
-                      <div key={doc.id} className={resultClass}>
-                        {content}
-                      </div>
-                    );
-                  })}
-                </SearchGroup>
-              )}
-
-              {matchingDocuments.length > 0 && matchingRepositories.length > 0 && (
-                <div className="my-1.5 border-t border-outline" />
-              )}
-
-              {matchingRepositories.length > 0 && (
-                <SearchGroup label="Repositories">
-                  {matchingRepositories.map((repo) => {
-                    const content = (
-                      <>
-                        <FolderIcon className="shrink-0 size-[18px] text-primary" />
-                        <span className="truncate">{repo.name}</span>
-                      </>
-                    );
-
-                    return repo.path ? (
-                      <Link
-                        key={repo.name}
-                        to={repo.path}
-                        onClick={() => setOpen(false)}
-                        className={resultLinkClass}
-                      >
-                        {content}
-                      </Link>
-                    ) : (
-                      <div key={repo.name} className={resultClass}>
-                        {content}
-                      </div>
-                    );
-                  })}
-                </SearchGroup>
-              )}
-            </>
-          )}
+          </ScrollArea>
         </div>
       )}
     </div>
@@ -166,7 +152,7 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
 function SearchGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="px-3 py-1.5 text-label-sm uppercase tracking-wider text-on-surface-muted">
+      <p className="px-2.5 py-1.5 text-xs font-medium text-muted-foreground">
         {label}
       </p>
       {children}
