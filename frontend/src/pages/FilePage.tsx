@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import CompareView from "../components/CompareView";
@@ -6,10 +6,12 @@ import VersionHistory from "../components/VersionHistory";
 import { useWorkspace } from "../data/WorkspaceContext";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
 import { formatSize } from "../data/workshop";
+import { Button } from "../components/ui/button";
 
 const button = "rounded-full border border-outline px-4 py-2 text-label hover:bg-surface-elevated disabled:opacity-50";
 
 export default function FilePage() {
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { fileId, repoId = "workshop" } = useParams();
   const { files, historyOf, addVersion, restoreVersion } = useWorkshopItems();
   const { canEdit } = useWorkspace();
@@ -66,10 +68,22 @@ export default function FilePage() {
                 </p>
               </div>
               {canEdit && (
-                <label className="cursor-pointer rounded-full bg-primary px-5 py-2.5 text-label text-on-primary focus-within:outline-2">
-                  Upload new version
-                  <input type="file" className="sr-only" onChange={(e) => upload(e.currentTarget)} />
-                </label>
+                <>
+                  <Button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="h-auto rounded-full px-5 py-2.5 text-label"
+                  >
+                    Upload new version
+                  </Button>
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    className="hidden"
+                    onChange={(e) => upload(e.currentTarget)}
+                  />
+                </>
               )}
             </header>
             {error && <p role="alert" className="text-body text-danger">{error}</p>}

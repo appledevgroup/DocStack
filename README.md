@@ -54,79 +54,77 @@ Users can organize files into repositories, collaborate through shared workspace
 
 ## Technology Stack
 
-The following technologies form the proposed technology stack. Final implementation choices should be reflected here as the project evolves.
-
-| Layer | Proposed Technologies |
+| Layer | Technology |
 |---|---|
-| Frontend | React, TypeScript, Tailwind CSS |
-| Backend | Node.js, Express.js / NestJS |
-| Database | PostgreSQL / MySQL |
+| Frontend | React, TypeScript, Tailwind CSS, Vite |
+| Backend | Node.js, Express, TypeScript |
+| Database | PostgreSQL |
 | ORM | Prisma |
-| File Storage | AWS S3 or equivalent object storage |
-| Authentication | Secure sessions / JWT |
+| File Storage | Local disk (S3 or similar planned) |
+| Authentication | Server-side sessions in an HttpOnly cookie |
+| Invitation Email | EmailJS |
 | API Architecture | REST |
-| API Documentation | Swagger / OpenAPI |
+| API Documentation | OpenAPI, served at `/api/openapi.json` |
 
 ## System Architecture
 
-The application follows a separation of concerns between the frontend, backend, database, and file storage.
+Solid lines show what is implemented. Dashed lines show planned work.
 
-```text
-                  Client
-                    |
-                    v
-             React Frontend
-                    |
-                 REST API
-                    |
-                    v
-             Backend Server
-                    |
-          +---------+---------+
-          |         |         |
-          v         v         v
-       Auth     File &     Workspace
-       Module   Version    & RBAC
-                Module
-          |         |         |
-          +---------+---------+
-                    |
-              Data Layer
-               /      \
-              v        v
-        Relational   Object
-        Database     Storage
+```mermaid
+flowchart TB
+    user([User's browser])
+    web["React frontend<br/>currently uses mock data"]
+
+    subgraph api["Express backend"]
+        checks["Request checks<br/>CORS, JSON parsing, CSRF origin check"]
+        ops["Operations routes<br/>/health, /ready, /api/openapi.json"]
+        authroutes["Register and login"]
+        session["Session check<br/>requireAuth"]
+        features["Feature routes and services<br/>current user, logout, workspaces, members, invitations,<br/>repositories, folders, files, versions,<br/>comparison, activity"]
+        orm["Prisma"]
+        storage["Version storage module"]
+    end
+
+    db[("PostgreSQL<br/>accounts, sessions, metadata, activity")]
+    disk[("Local disk<br/>file contents")]
+    s3[("S3 or similar<br/>file contents")]
+    email["EmailJS<br/>invitation emails"]
+
+    user --> web
+    web -. "REST /api/v1 with session cookie" .-> checks
+    checks --> ops
+    checks --> authroutes
+    checks --> session
+    session --> features
+    ops --> orm
+    authroutes --> orm
+    session --> orm
+    features --> orm
+    features --> storage
+    features -- "HTTPS" --> email
+    orm --> db
+    storage --> disk
+    storage -. "planned" .-> s3
 ```
 
-The relational database is responsible for application metadata, user information, workspace membership, permissions, version relationships, and activity records.
-
-File contents are maintained separately using an object storage solution. The database maintains the references required to retrieve the corresponding file versions.
+- **Permissions:** the session check identifies the user. Services then check workspace membership and role before giving access to workspace data. Accepting an invitation checks the user's email address instead.
+- **File contents:** PostgreSQL stores a `storage_key` for each version, never the file itself. All storage access goes through `backend/src/storage/version-storage.ts`.
+- **Database:** see the [database schema and ER diagram](backend/docs/schema.md).
 
 ## Project Structure
 
-The following is a suggested high-level repository organization. The final structure should reflect the actual implementation.
-
 ```text
-document-version-control/
-│
-├── frontend/
-│   ├── src/
-│   └── ...
-│
+DocStack/
 ├── backend/
+│   ├── docs/          Schema, ER diagram, API guides and OpenAPI files
+│   ├── migrations/    Database migrations
+│   ├── prisma/        Database schema (contract.prisma)
 │   ├── src/
-│   └── ...
-│
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── API.md
-│   ├── DATABASE.md
-│   └── DEVELOPMENT.md
-│
-├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   └── PULL_REQUEST_TEMPLATE.md
-│
+│   └── tests/
+├── frontend/
+│   ├── docs/          Local setup guide
+│   └── src/
+├── .github/           CI workflows and templates
 ├── CONTRIBUTING.md
 ├── CODE_OF_CONDUCT.md
 ├── SECURITY.md

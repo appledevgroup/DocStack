@@ -1,3 +1,5 @@
+import { Button } from "./ui/button";
+
 export const versions = [
   {
     version: 2,
@@ -43,12 +45,19 @@ export default function VersionHistory({ versions, selectedVersion, onVersionSel
       <ol className="space-y-2">
         {versions.map((entry, index) => (
           <li key={entry.version}>
-            <button type="button" aria-pressed={entry.version === selectedVersion} onClick={() => onVersionSelect(entry.version)}
-              className={`w-full rounded-xl border p-3 text-left ${entry.version === selectedVersion ? "border-secondary bg-secondary-container/30" : "border-outline-subtle hover:bg-surface-elevated"}`}>
+            <Button
+              type="button"
+              variant="ghost"
+              aria-pressed={entry.version === selectedVersion}
+              onClick={() => onVersionSelect(entry.version)}
+              className={`h-auto w-full flex-col items-start justify-start whitespace-normal rounded-xl border p-3 text-left ${entry.version === selectedVersion
+                  ? "border-secondary bg-secondary-container/30"
+                  : "border-outline-subtle hover:bg-surface-elevated"
+                }`} >
               <span className="font-mono text-title">v{entry.version}{index === 0 && " (current)"}</span>
               <span className="block text-body">{entry.changeNote}</span>
               <span className="block text-label-md text-on-surface-muted">{entry.uploader}, {entry.date}</span>
-            </button>
+            </Button>
           </li>
         ))}
       </ol>

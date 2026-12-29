@@ -2,7 +2,21 @@ import { useWorkspace } from "../data/WorkspaceContext";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
-import Icon from "../components/Icon";
+import {
+  EllipsisIcon,
+  FileTextIcon,
+  FileTypeIcon,
+  FileUpIcon,
+  FolderIcon,
+  FolderOpenIcon,
+  FolderPlusIcon,
+  PencilIcon,
+  PresentationIcon,
+  SearchIcon,
+  SearchXIcon,
+  Trash2Icon,
+  type LucideIcon,
+} from "lucide-react";
 import Modal, { NameModal } from "../components/Modal";
 import UploadModal from "../components/UploadModal";
 import {
@@ -43,11 +57,11 @@ const buttonPrimary =
 const buttonSecondary =
   "inline-flex items-center justify-center gap-2 rounded-full border border-outline bg-surface px-4 py-2 text-label text-on-surface hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary";
 
-function iconFor(type: ItemType) {
-  if (type === "Folder") return { name: "folder", className: "text-primary", filled: true };
-  if (type === "PDF") return { name: "picture_as_pdf", className: "text-on-surface-muted", filled: false };
-  if (type === "PPTX") return { name: "slideshow", className: "text-on-surface-muted", filled: false };
-  return { name: "description", className: "text-on-canvas", filled: true };
+function iconFor(type: ItemType): { Icon: LucideIcon; className: string; filled: boolean } {
+  if (type === "Folder") return { Icon: FolderIcon, className: "text-primary", filled: true };
+  if (type === "PDF") return { Icon: FileTypeIcon, className: "text-on-surface-muted", filled: false };
+  if (type === "PPTX") return { Icon: PresentationIcon, className: "text-on-surface-muted", filled: false };
+  return { Icon: FileTextIcon, className: "text-on-canvas", filled: true };
 }
 
 export default function RepositoryPage() {
@@ -192,10 +206,10 @@ function RepositoryContents({ repository }: { repository: { name: string; descri
           </ol>
         </nav>
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between md:max-lg:flex-col md:max-lg:items-start">
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex items-center gap-3">
-              <Icon name={currentFolder ? "folder_open" : "folder"} filled className="text-[28px] text-primary" />
+              {currentFolder ? <FolderOpenIcon fill="currentColor" fillOpacity={0.2} className="size-[28px] text-primary" /> : <FolderIcon fill="currentColor" fillOpacity={0.2} className="size-[28px] text-primary" />}
               <h1 className="truncate font-display text-[28px] leading-9 text-on-canvas">{locationName}</h1>
             </div>
             <p className="text-body text-on-surface-muted">
@@ -205,11 +219,11 @@ function RepositoryContents({ repository }: { repository: { name: string; descri
 
           <div className={canEdit ? "flex shrink-0 items-center gap-3" : "hidden"}>
             <button type="button" onClick={() => setDialog({ kind: "new-folder" })} className={buttonSecondary}>
-              <Icon name="create_new_folder" className="text-[18px]" />
+              <FolderPlusIcon className="size-[18px]" />
               New folder
             </button>
             <button type="button" onClick={() => setUploadOpen(true)} className={buttonPrimary}>
-              <Icon name="upload_file" className="text-[18px]" />
+              <FileUpIcon className="size-[18px]" />
               Upload file
             </button>
           </div>
@@ -217,10 +231,7 @@ function RepositoryContents({ repository }: { repository: { name: string; descri
 
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="relative max-w-sm flex-1">
-            <Icon
-              name="search"
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-muted"
-            />
+            <SearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 size-[18px] text-on-surface-muted" />
             <input
               type="search"
               value={query}
@@ -252,19 +263,19 @@ function RepositoryContents({ repository }: { repository: { name: string; descri
 
         {folderItems.length === 0 ? (
           <EmptyState
-            icon="folder_open"
+            icon={FolderOpenIcon}
             title={currentFolder ? "This folder is empty" : "This repository is empty"}
             message={`Upload your first document to start tracking versions in ${locationLabel}.`}
             action={canEdit &&
               <button type="button" onClick={() => setUploadOpen(true)} className={buttonPrimary}>
-                <Icon name="upload_file" className="text-[18px]" />
+                <FileUpIcon className="size-[18px]" />
                 Upload a file
               </button>
             }
           />
         ) : visibleItems.length === 0 ? (
           <EmptyState
-            icon="search_off"
+            icon={SearchXIcon}
             title={`No matching files in ${locationName}`}
             message="Try a different name or reset the filters."
             action={
@@ -278,16 +289,16 @@ function RepositoryContents({ repository }: { repository: { name: string; descri
             }
           />
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-outline bg-surface">
+          <div className="relative overflow-x-auto rounded-2xl border border-outline bg-surface">
             <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-outline text-label-md text-on-surface-muted">
                   <th scope="col" className="px-4 py-3 font-medium">Name</th>
                   <th scope="col" className="hidden px-4 py-3 font-medium sm:table-cell">Type</th>
-                  <th scope="col" className="hidden px-4 py-3 font-medium md:table-cell">Size</th>
+                  <th scope="col" className="hidden px-4 py-3 font-medium lg:table-cell">Size</th>
                   <th scope="col" className="hidden px-4 py-3 font-medium sm:table-cell">Version</th>
                   <th scope="col" className="hidden px-4 py-3 font-medium lg:table-cell">Updated by</th>
-                  <th scope="col" className="hidden px-4 py-3 font-medium sm:table-cell">Last updated</th>
+                  <th scope="col" className="hidden px-4 py-3 font-medium sm:table-cell md:hidden lg:table-cell">Last updated</th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">
                     <span className="sr-only">Actions</span>
                   </th>
@@ -400,10 +411,10 @@ function ItemRow({
   ) => void;
 }) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const icon = iconFor(item.type);
+  const { Icon, className, filled } = iconFor(item.type);
   const nameContent = (
     <>
-      <Icon name={icon.name} filled={icon.filled} className={`shrink-0 text-[20px] ${icon.className}`} />
+      <Icon fill={filled ? "currentColor" : "none"} fillOpacity={0.2} className={`shrink-0 size-[20px] ${className}`} />
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-body font-medium text-on-surface group-hover:text-primary">
           {item.name}
@@ -443,7 +454,7 @@ function ItemRow({
       <td className="hidden px-4 py-3.5 text-label-md text-on-surface-muted sm:table-cell">
         {item.type === "Folder" ? "Folder" : item.type}
       </td>
-      <td className="hidden px-4 py-3.5 text-body tabular-nums text-on-surface-muted md:table-cell">
+      <td className="hidden px-4 py-3.5 text-body tabular-nums text-on-surface-muted lg:table-cell">
         {formatSize(item.sizeBytes)}
       </td>
       <td className="hidden px-4 py-3.5 sm:table-cell">
@@ -456,7 +467,7 @@ function ItemRow({
         )}
       </td>
       <td className="hidden px-4 py-3.5 text-body text-on-surface-muted lg:table-cell">{item.updatedBy}</td>
-      <td className="hidden whitespace-nowrap px-4 py-3.5 text-body tabular-nums text-on-surface-muted sm:table-cell">
+      <td className="hidden whitespace-nowrap px-4 py-3.5 text-body tabular-nums text-on-surface-muted sm:table-cell md:hidden lg:table-cell">
         {item.updatedAt}
       </td>
       <td className="px-2 py-3.5 text-right sm:px-4">
@@ -470,7 +481,7 @@ function ItemRow({
           onClick={(event) => onOpenMenu(event.currentTarget, { focusFirst: event.detail === 0 })}
           className="inline-flex h-8 w-8 items-center justify-center rounded-full text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
         >
-          <Icon name="more_horiz" className="text-[20px]" />
+          <EllipsisIcon className="size-[20px]" />
         </button>
       </td>
     </tr>
@@ -575,7 +586,7 @@ function RowMenu({
       className="fixed z-50 rounded-2xl border border-outline bg-surface-elevated p-1.5 shadow-lg focus:outline-none"
     >
       <button type="button" role="menuitem" tabIndex={-1} onClick={() => choose(onRename)} className={itemClass}>
-        <Icon name="edit" className="text-[18px] text-on-surface-muted" />
+        <PencilIcon className="size-[18px] text-on-surface-muted" />
         Rename
       </button>
       <div role="separator" className="my-1 border-t border-outline" />
@@ -586,7 +597,7 @@ function RowMenu({
         onClick={() => choose(onDelete)}
         className={`${itemClass} text-danger hover:bg-danger-container/50 focus-visible:bg-danger-container/50`}
       >
-        <Icon name="delete" className="text-[18px]" />
+        <Trash2Icon className="size-[18px]" />
         Delete
       </button>
     </div>
@@ -594,19 +605,19 @@ function RowMenu({
 }
 
 function EmptyState({
-  icon,
+  icon: Icon,
   title,
   message,
   action,
 }: {
-  icon: string;
+  icon: LucideIcon;
   title: string;
   message: string;
   action: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-2xl border border-outline bg-surface p-10 text-center">
-      <Icon name={icon} className="text-[36px] text-on-surface-muted" />
+      <Icon className="size-[36px] text-on-surface-muted" />
       <h2 className="font-body text-lg font-semibold text-on-surface">{title}</h2>
       <p className="max-w-md text-body text-on-surface-muted">{message}</p>
       <div className="mt-2">{action}</div>

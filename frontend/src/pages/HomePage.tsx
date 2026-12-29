@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import DocumentStack from "../components/DocumentStack";
-import Icon from "../components/Icon";
+import { FileTextIcon, FileTypeIcon } from "lucide-react";
 import RepositoryCard from "../components/RepositoryCard";
 import VersionBadge from "../components/VersionBadge";
 import {
@@ -29,9 +29,9 @@ export default function HomePage() {
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 py-8 md:px-8">
         <section
           aria-labelledby="welcome-heading"
-          className="grid grid-cols-1 items-center gap-8 md:grid-cols-12"
+          className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12"
         >
-          <div className="flex flex-col items-start gap-6 md:col-span-7">
+          <div className="flex flex-col items-start gap-6 lg:col-span-7">
             <h1
               id="welcome-heading"
               className="font-display text-display-mobile text-on-canvas md:text-display"
@@ -44,7 +44,7 @@ export default function HomePage() {
             <div className="flex flex-col items-start gap-3">
               <span className="text-label-md text-on-surface-muted">{current.id === "w1" ? "Featured document" : "No featured document yet"}</span>
               <div className={current.id === "w1" ? "flex flex-wrap items-center gap-3" : "hidden"}>
-                <Icon name="description" filled className="text-[24px] text-on-canvas" />
+                <FileTextIcon fill="currentColor" fillOpacity={0.2} className="size-[24px] text-on-canvas" />
                 <span className="font-display text-headline text-on-canvas">
                   {featuredDocument.name}
                 </span>
@@ -62,7 +62,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="hidden justify-center sm:flex md:col-span-5 md:justify-end">
+          <div className="hidden justify-center sm:flex lg:col-span-5 lg:justify-end">
             <DocumentStack />
           </div>
         </section>
@@ -86,7 +86,7 @@ export default function HomePage() {
           <h2 id="top-repos-heading" className="font-display text-headline text-on-canvas">
             Top repositories
           </h2>
-          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3 md:max-lg:grid-cols-1">
             {repositories.slice(0, TOP_REPOSITORY_COUNT).map((repo) => (
               <RepositoryCard
                 key={repo.name}
@@ -124,11 +124,11 @@ function ActivityRow({ activity }: { activity: Activity }) {
   const content = (
     <>
       <div className="col-span-12 flex min-w-0 items-center gap-3 sm:col-span-5">
-        <Icon
-          name={activity.kind === "pdf" ? "picture_as_pdf" : "description"}
-          filled={activity.kind !== "pdf"}
-          className="shrink-0 text-[22px] text-on-surface-muted"
-        />
+        {activity.kind === "pdf" ? (
+          <FileTypeIcon className="shrink-0 size-[22px] text-on-surface-muted" />
+        ) : (
+          <FileTextIcon fill="currentColor" fillOpacity={0.2} className="shrink-0 size-[22px] text-on-surface-muted" />
+        )}
         <span className="truncate text-body-lg text-on-canvas">{activity.fileName}</span>
       </div>
       <span className="col-span-6 pl-9 text-body text-on-surface-muted sm:col-span-4 sm:pl-0">

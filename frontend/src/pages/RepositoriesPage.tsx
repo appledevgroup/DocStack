@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import CreateRepositoryModal from "../components/CreateRepositoryModal";
-import Icon from "../components/Icon";
+import { FolderPlusIcon } from "lucide-react";
 import RepositoryCard from "../components/RepositoryCard";
 import { useRepositories } from "../data/RepositoriesContext";
 
@@ -51,13 +51,13 @@ export default function RepositoriesPage() {
             onClick={() => setCreateOpen(true)}
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-label text-on-primary transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
           >
-            <Icon name="create_new_folder" className="text-[18px]" />
+            <FolderPlusIcon className="size-[18px]" />
             Create repository
           </button>
           )}
         </div>
 
-        <ul className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3">
+        <ul className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-3">
           {repositories.map((repo) => (
             <li key={repo.name} className="min-w-0">
               <RepositoryCard
