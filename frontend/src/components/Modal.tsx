@@ -1,11 +1,10 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
-import { CircleAlertIcon } from "lucide-react";
-
-const buttonBase =
-  "inline-flex items-center justify-center rounded-full px-5 py-2.5 text-label focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
-const cancelButton = `${buttonBase} border border-outline bg-surface text-on-surface transition-colors hover:bg-surface-elevated focus-visible:ring-secondary`;
-const submitButton = `${buttonBase} bg-primary text-on-primary transition-opacity hover:opacity-90 focus-visible:ring-primary`;
-const dangerButton = `${buttonBase} bg-danger text-surface transition-opacity hover:opacity-90 focus-visible:ring-danger`;
+import { useId, useRef, useState } from "react";
+import { Field, FieldError, FieldLabel } from "./ui/field";
+import { Input } from "./ui/input";
+import { Button } from "./ui/button";
+import {
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
+} from "./ui/dialog";
 
 type ModalProps = {
   title: string;
@@ -25,50 +24,33 @@ export default function Modal({
   onClose,
   children,
 }: ModalProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-
-  // A layout effect closes the dialog before it leaves the page, which lets the
-  // browser return focus to the button that opened it.
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      className="fixed inset-0 m-auto max-h-[90dvh] w-[92vw] max-w-md overflow-y-auto rounded-3xl border border-outline bg-surface p-0 font-body text-on-surface shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm"
-    >
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSubmit();
-        }}
-      >
-        <div className="flex flex-col gap-4 px-5 py-6 sm:px-7">
-          <h2 id={titleId} className="font-display text-headline">
-            {title}
-          </h2>
+    <Dialog open disablePointerDismissal onOpenChange={(open) => {
+      if (!open) onClose();
+    }}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSubmit();
+          }}
+        >
+          <DialogHeader className="pr-8">
+            <DialogTitle className="[overflow-wrap:anywhere]">{title}</DialogTitle>
+          </DialogHeader>
           {children}
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-outline-subtle bg-canvas/30 px-5 py-4 sm:px-7">
-          <button type="button" onClick={onClose} className={cancelButton}>
-            Cancel
-          </button>
-          <button type="submit" className={danger ? dangerButton : submitButton}>
-            {submitLabel}
-          </button>
-        </div>
-      </form>
-    </dialog>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant={danger ? "destructive" : "default"}>
+              {submitLabel}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -100,12 +82,7 @@ export function NameModal({
   const [name, setName] = useState(initialName);
   const [error, setError] = useState("");
 
-  useLayoutEffect(() => {
-    const dot = keepExtension ? initialName.lastIndexOf(".") : -1;
-    inputRef.current?.focus();
-    inputRef.current?.setSelectionRange(0, dot > 0 ? dot : initialName.length);
-    // Only the name the dialog opened with matters.
-  }, []);
+  const selectedOnce = useRef(false);
 
   function handleSubmit() {
     const trimmed = name.trim();
@@ -119,12 +96,18 @@ export function NameModal({
 
   return (
     <Modal title={title} submitLabel={submitLabel} onSubmit={handleSubmit} onClose={onClose}>
-      <div className="flex flex-col gap-2">
-        <label htmlFor={inputId} className="text-label-md text-on-surface-muted">
+      <Field data-invalid={Boolean(error)}>
+        <FieldLabel htmlFor={inputId}>
           {label}
-        </label>
-        <input
+        </FieldLabel>
+        <Input
           ref={inputRef}
+          onFocus={(event) => {
+            if (selectedOnce.current) return;
+            selectedOnce.current = true;
+            const dot = keepExtension ? initialName.lastIndexOf(".") : -1;
+            event.currentTarget.setSelectionRange(0, dot > 0 ? dot : initialName.length);
+          }}
           id={inputId}
           type="text"
           value={name}
@@ -135,15 +118,9 @@ export function NameModal({
           autoComplete="off"
           aria-invalid={error !== ""}
           aria-describedby={error ? errorId : undefined}
-          className="w-full rounded-xl border border-outline bg-surface-elevated px-4 py-2.5 text-body text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         />
-        {error && (
-          <p id={errorId} role="alert" className="flex items-center gap-1.5 text-body text-danger">
-            <CircleAlertIcon className="size-[18px]" />
-            {error}
-          </p>
-        )}
-      </div>
+        {error && <FieldError id={errorId}>{error}</FieldError>}
+      </Field>
     </Modal>
   );
 }

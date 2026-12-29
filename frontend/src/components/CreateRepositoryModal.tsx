@@ -1,5 +1,6 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
-import { CircleAlertIcon } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { Field, FieldError, FieldLabel } from "./ui/field";
+import { Input } from "./ui/input";
 import Modal from "./Modal";
 
 type CreateRepositoryModalProps = {
@@ -9,9 +10,6 @@ type CreateRepositoryModalProps = {
   onCreate: (name: string, description: string) => void;
   onClose: () => void;
 };
-
-const inputClass =
-  "w-full rounded-xl border border-outline bg-surface-elevated px-4 py-2.5 text-body text-on-surface placeholder:text-on-surface-muted/70 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
 export default function CreateRepositoryModal({
   workspaceName,
@@ -26,8 +24,6 @@ export default function CreateRepositoryModal({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
-
-  useLayoutEffect(() => nameRef.current?.focus(), []);
 
   function handleSubmit() {
     const trimmed = name.trim();
@@ -51,11 +47,11 @@ export default function CreateRepositoryModal({
       onSubmit={handleSubmit}
       onClose={onClose}
     >
-      <div className="flex flex-col gap-2">
-        <label htmlFor={nameId} className="text-label-md text-on-surface-muted">
+      <Field data-invalid={Boolean(error)}>
+        <FieldLabel htmlFor={nameId}>
           Repository name
-        </label>
-        <input
+        </FieldLabel>
+        <Input
           ref={nameRef}
           id={nameId}
           type="text"
@@ -68,30 +64,23 @@ export default function CreateRepositoryModal({
           autoComplete="off"
           aria-invalid={error !== ""}
           aria-describedby={error ? errorId : undefined}
-          className={inputClass}
         />
-        {error && (
-          <p id={errorId} role="alert" className="flex items-center gap-1.5 text-body text-danger">
-            <CircleAlertIcon className="size-[18px]" />
-            {error}
-          </p>
-        )}
-      </div>
+        {error && <FieldError id={errorId}>{error}</FieldError>}
+      </Field>
 
-      <div className="flex flex-col gap-2">
-        <label htmlFor={descriptionId} className="text-label-md text-on-surface-muted">
+      <Field>
+        <FieldLabel htmlFor={descriptionId}>
           Short description
-        </label>
-        <input
+        </FieldLabel>
+        <Input
           id={descriptionId}
           type="text"
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           placeholder="What documents live here?"
           autoComplete="off"
-          className={inputClass}
         />
-      </div>
+      </Field>
     </Modal>
   );
 }
