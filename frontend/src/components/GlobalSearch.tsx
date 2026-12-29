@@ -47,7 +47,9 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
   const hasResults = matchingDocuments.length > 0 || matchingRepositories.length > 0;
 
   return (
-    <div ref={wrapperRef} className="relative w-full">
+    // Not positioned on mobile, so the results panel spans the header instead of
+    // the narrow search box.
+    <div ref={wrapperRef} className="w-full md:relative">
       <InputGroup>
         <InputGroupAddon>
           <SearchIcon aria-hidden="true" />
@@ -78,7 +80,7 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
       {open && (
         <div
           id={resultsId}
-          className="absolute left-0 right-0 z-50 mt-2 rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10"
+          className="absolute inset-x-4 top-full z-50 mt-2 md:inset-x-0 rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10"
         >
           {/* A flex column, so the scrolling viewport shrinks to fit max-h. */}
           <ScrollArea className="flex max-h-96 flex-col">
