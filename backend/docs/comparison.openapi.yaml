@@ -59,13 +59,35 @@ paths:
                         description: False when the bounded search returned a coarse edit sequence.
         '400':
           description: Missing query values or versions belong to another file
-        '401': { description: Missing or invalid session }
-        '403': { description: User is not a member of the file's workspace }
-        '404': { description: File or version not found }
-        '415': { description: One or both versions are not TXT }
+          content: { application/json: { schema: { $ref: '#/components/schemas/ComparisonError' } } }
+        '401': { description: Missing or invalid session, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: User is not a member of the file's workspace, content: { application/json: { schema: { $ref: '#/components/schemas/ComparisonError' } } } }
+        '404': { description: File or version not found, content: { application/json: { schema: { $ref: '#/components/schemas/ComparisonError' } } } }
+        '415': { description: One or both versions are not TXT, content: { application/json: { schema: { $ref: '#/components/schemas/ComparisonError' } } } }
 components:
   securitySchemes:
     sessionCookie:
       type: apiKey
       in: cookie
       name: docstack_session
+  schemas:
+    Error:
+      type: object
+      description: Returned by the session check
+      required: [message]
+      properties:
+        message: { type: string }
+    ComparisonError:
+      type: object
+      required: [error]
+      properties:
+        ok:
+          type: boolean
+          enum: [false]
+          description: Present when the two versions were found but cannot be compared
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }

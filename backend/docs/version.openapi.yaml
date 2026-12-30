@@ -27,7 +27,7 @@ paths:
           description: File metadata for all folders and the repository root
           content:
             application/json:
-              schema: { type: array, items: { $ref: '#/components/schemas/File' } }
+              schema: { type: array, items: { $ref: '#/components/schemas/FileListItem' } }
         '400':
           description: Invalid pagination parameters
           content:
@@ -136,7 +136,7 @@ paths:
               schema: { type: string, format: binary }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { description: "File is missing or deleted, or has no current version" }
+        '404': { description: "File is missing or deleted, or has no current version", content: { application/json: { schema: { $ref: '#/components/schemas/CodedError' } } } }
   /files/{fileId}/versions:
     parameters: [{ $ref: '#/components/parameters/FileId' }]
     get:
@@ -263,7 +263,7 @@ components:
     RepositoryId: { name: repositoryId, in: path, required: true, schema: { type: string } }
     FileId: { name: fileId, in: path, required: true, schema: { type: string } }
     VersionId: { name: versionId, in: path, required: true, schema: { type: string } }
-    Origin: { name: Origin, in: header, required: true, schema: { type: string }, description: Must match FRONTEND_ORIGIN }
+    Origin: { name: Origin, in: header, required: false, schema: { type: string }, description: "Must match FRONTEND_ORIGIN on write requests. Browsers send it automatically and do not let scripts set it, so it is optional here; other clients must send it." }
     Limit:
       name: limit
       in: query
@@ -286,6 +286,33 @@ components:
         default: 0
       example: 20
   schemas:
+    Error:
+      type: object
+      description: Returned by the session, Origin, pagination and JSON body checks
+      required: [message]
+      properties:
+        message: { type: string }
+    CodedError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+    ConflictError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, enum: [VERSION_CONFLICT] }
+            message: { type: string }
+            currentVersionId: { type: string }
     File:
       type: object
       required: [id, name, repositoryId, folderId, currentVersionId]
@@ -296,6 +323,23 @@ components:
         folderId: { type: string, nullable: true }
         currentVersionId: { type: string, nullable: true }
         updatedAt: { type: string, format: date-time }
+    FileListItem:
+      description: File metadata plus details of its current version, null when there is none
+      allOf:
+        - $ref: '#/components/schemas/File'
+        - type: object
+          required: [versionNumber, mimeType, sizeBytes, uploader]
+          properties:
+            versionNumber: { type: integer, nullable: true }
+            mimeType: { type: string, nullable: true }
+            sizeBytes: { type: string, nullable: true, description: Decimal byte count }
+            uploader:
+              type: object
+              nullable: true
+              required: [id, name]
+              properties:
+                id: { type: string }
+                name: { type: string }
     Version:
       type: object
       required: [id, fileId, versionNumber, mimeType, sizeBytes, changeNote, uploadedById, uploader, createdAt]
@@ -315,10 +359,10 @@ components:
             name: { type: string }
         createdAt: { type: string, format: date-time }
   responses:
-    BadRequest: { description: Missing or invalid request fields }
-    Unauthorized: { description: Missing or invalid session }
-    Forbidden: { description: Missing workspace permission or invalid origin }
-    NotFound: { description: 'File, version, or repository not found' }
-    Conflict: { description: The baseVersionId is stale; response includes currentVersionId when available }
-    TooLarge: { description: File exceeds 10 MiB }
-    Unsupported: { description: File type or signature is not supported }
+    BadRequest: { description: Missing or invalid request fields, content: { application/json: { schema: { anyOf: [{ $ref: '#/components/schemas/CodedError' }, { $ref: '#/components/schemas/Error' }] } } } }
+    Unauthorized: { description: Missing or invalid session, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Missing workspace permission or invalid origin, content: { application/json: { schema: { anyOf: [{ $ref: '#/components/schemas/CodedError' }, { $ref: '#/components/schemas/Error' }] } } } }
+    NotFound: { description: 'File, version, or repository not found', content: { application/json: { schema: { $ref: '#/components/schemas/CodedError' } } } }
+    Conflict: { description: The baseVersionId is stale; response includes currentVersionId when available, content: { application/json: { schema: { $ref: '#/components/schemas/ConflictError' } } } }
+    TooLarge: { description: File exceeds 10 MiB, content: { application/json: { schema: { $ref: '#/components/schemas/CodedError' } } } }
+    Unsupported: { description: File type or signature is not supported, content: { application/json: { schema: { $ref: '#/components/schemas/CodedError' } } } }
