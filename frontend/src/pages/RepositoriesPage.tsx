@@ -3,8 +3,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import CreateRepositoryModal from "../components/CreateRepositoryModal";
-import { FolderPlusIcon } from "lucide-react";
-import RepositoryCard from "../components/RepositoryCard";
+import { BookPlusIcon } from "lucide-react";
+import RepositoryList from "../components/RepositoryList";
 import { useRepositories } from "../data/RepositoriesContext";
 
 export default function RepositoriesPage() {
@@ -51,24 +51,13 @@ export default function RepositoriesPage() {
             onClick={() => setCreateOpen(true)}
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-label text-on-primary transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
           >
-            <FolderPlusIcon className="size-[18px]" />
+            <BookPlusIcon className="size-[18px]" />
             Create repository
           </button>
           )}
         </div>
 
-        <ul className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-3">
-          {repositories.map((repo) => (
-            <li key={repo.name} className="min-w-0">
-              <RepositoryCard
-                name={repo.name}
-                fileCount={repo.fileCount}
-                path={repo.path}
-                details={{ description: repo.description, updatedAt: repo.updatedAt }}
-              />
-            </li>
-          ))}
-        </ul>
+        <RepositoryList variant="expanded" repositories={repositories} />
         <p role="status" className="sr-only">
           {announcement}
         </p>
