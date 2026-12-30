@@ -51,9 +51,9 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Workspace' }
-        '400': { description: Invalid input }
-        '401': { description: Authentication required }
-        '403': { description: Origin rejected }
+        '400': { description: Invalid input, content: { application/json: { schema: { anyOf: [{ $ref: '#/components/schemas/ValidationError' }, { $ref: '#/components/schemas/Error' }] } } } }
+        '401': { description: Authentication required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Origin rejected, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
     get:
       operationId: listWorkspaces
       summary: List workspaces the user belongs to
@@ -77,7 +77,7 @@ paths:
                   message:
                     type: string
                     example: limit must be 1–100 and offset must be 0–100000
-        '401': { description: Authentication required }
+        '401': { description: Authentication required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /workspaces/{workspaceId}:
     parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
     get:
@@ -94,9 +94,9 @@ paths:
                   - type: object
                     required: [memberCount]
                     properties: { memberCount: { type: integer } }
-        '401': { description: Authentication required }
-        '403': { description: Membership required }
-        '404': { description: Workspace not found }
+        '401': { description: Authentication required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Membership required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Workspace not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /workspaces/{workspaceId}/members:
     parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
     get:
@@ -122,9 +122,9 @@ paths:
                   message:
                     type: string
                     example: limit must be 1–100 and offset must be 0–100000
-        '401': { description: Authentication required }
-        '403': { description: Membership required }
-        '404': { description: Workspace not found }
+        '401': { description: Authentication required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Membership required, content: { application/json: { schema: { $ref: '#/components/schemas/CodedError' } } } }
+        '404': { description: Workspace not found, content: { application/json: { schema: { $ref: '#/components/schemas/CodedError' } } } }
   /workspaces/{workspaceId}/members/{userId}:
     parameters: [{ $ref: '#/components/parameters/WorkspaceId' }, { $ref: '#/components/parameters/UserId' }]
     patch:
@@ -152,19 +152,19 @@ paths:
                   userId: { type: string }
                   workspaceId: { type: string }
                   role: { type: string, enum: [EDITOR, VIEWER] }
-        '400': { description: Invalid role }
-        '401': { description: Authentication required }
-        '403': { description: Owner permission required or target is owner }
-        '404': { description: Workspace or member not found }
+        '400': { description: Invalid role, content: { application/json: { schema: { anyOf: [{ $ref: '#/components/schemas/CodedError' }, { $ref: '#/components/schemas/Error' }] } } } }
+        '401': { description: Authentication required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Owner permission required or target is owner, content: { application/json: { schema: { anyOf: [{ $ref: '#/components/schemas/CodedError' }, { $ref: '#/components/schemas/Error' }] } } } }
+        '404': { description: Workspace or member not found, content: { application/json: { schema: { $ref: '#/components/schemas/CodedError' } } } }
     delete:
       operationId: removeMember
       summary: Remove a non-owner member (owner only)
       parameters: [{ $ref: '#/components/parameters/Origin' }]
       responses:
         '204': { description: Member removed }
-        '401': { description: Authentication required }
-        '403': { description: Owner permission required or target is owner }
-        '404': { description: Workspace or member not found }
+        '401': { description: Authentication required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Owner permission required or target is owner, content: { application/json: { schema: { anyOf: [{ $ref: '#/components/schemas/CodedError' }, { $ref: '#/components/schemas/Error' }] } } } }
+        '404': { description: Workspace or member not found, content: { application/json: { schema: { $ref: '#/components/schemas/CodedError' } } } }
   /workspaces/{workspaceId}/invitations:
     parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
     post:
@@ -188,10 +188,10 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Invitation' }
-        '400': { description: Invalid invitation }
-        '401': { description: Authentication required }
-        '403': { description: Owner permission required }
-        '404': { description: Workspace not found }
+        '400': { description: Invalid invitation, content: { application/json: { schema: { anyOf: [{ $ref: '#/components/schemas/ValidationError' }, { $ref: '#/components/schemas/Error' }] } } } }
+        '401': { description: Authentication required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Owner permission required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Workspace not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
     get:
       operationId: listInvitations
       summary: List pending invitations (owner only)
@@ -215,9 +215,9 @@ paths:
                   message:
                     type: string
                     example: limit must be 1–100 and offset must be 0–100000
-        '401': { description: Authentication required }
-        '403': { description: Owner permission required }
-        '404': { description: Workspace not found }
+        '401': { description: Authentication required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Owner permission required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Workspace not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /workspaces/{workspaceId}/invitations/{invitationId}:
     parameters:
       - $ref: '#/components/parameters/WorkspaceId'
@@ -228,10 +228,10 @@ paths:
       parameters: [{ $ref: '#/components/parameters/Origin' }]
       responses:
         '204': { description: Invitation revoked }
-        '401': { description: Authentication required }
-        '403': { description: Owner permission required }
-        '404': { description: Workspace or invitation not found }
-        '409': { description: Invitation is not pending }
+        '401': { description: Authentication required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Owner permission required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Workspace or invitation not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: Invitation is not pending, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /invitations/accept:
     post:
       operationId: acceptInvitation
@@ -257,11 +257,11 @@ paths:
                 properties:
                   workspaceId: { type: string }
                   role: { type: string, enum: [EDITOR, VIEWER] }
-        '400': { description: Invalid token }
-        '401': { description: Authentication required }
-        '403': { description: Invitation belongs to another account }
-        '404': { description: Invitation not found }
-        '409': { description: Invitation is not pending or already a member }
+        '400': { description: Invalid token, content: { application/json: { schema: { anyOf: [{ $ref: '#/components/schemas/ValidationError' }, { $ref: '#/components/schemas/Error' }] } } } }
+        '401': { description: Authentication required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Invitation belongs to another account, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Invitation not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: Invitation is not pending or already a member, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /repositories/{repositoryId}/folders:
     parameters:
       - { name: repositoryId, in: path, required: true, schema: { type: string } }
@@ -286,10 +286,10 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Folder' }
-        '400': { description: Invalid input }
-        '401': { description: Authentication required }
-        '403': { description: Origin rejected or insufficient repository access }
-        '404': { description: Repository or parent folder not found }
+        '400': { description: Invalid input, content: { application/json: { schema: { anyOf: [{ $ref: '#/components/schemas/ValidationError' }, { $ref: '#/components/schemas/Error' }] } } } }
+        '401': { description: Authentication required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Origin rejected or insufficient repository access, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Repository or parent folder not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
     get:
       operationId: listFolders
       summary: List folders in a repository
@@ -313,9 +313,9 @@ paths:
                   message:
                     type: string
                     example: limit must be 1–100 and offset must be 0–100000
-        '401': { description: Authentication required }
-        '403': { description: Repository membership required }
-        '404': { description: Repository not found }
+        '401': { description: Authentication required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Repository membership required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Repository not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /folders/{folderId}:
     parameters:
       - { name: folderId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -340,19 +340,19 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Folder' }
-        '400': { description: Invalid input }
-        '401': { description: Authentication required }
-        '403': { description: Origin rejected or insufficient permission }
-        '404': { description: Folder not found or inaccessible }
+        '400': { description: Invalid input, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { description: Authentication required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Origin rejected or insufficient permission, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Folder not found or inaccessible, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
     delete:
       operationId: deleteFolder
       summary: Delete a folder and its descendants
       description: Requires an owner or editor. Files in the subtree are soft deleted.
       responses:
         '204': { description: Folder deleted }
-        '401': { description: Authentication required }
-        '403': { description: Origin rejected or insufficient permission }
-        '404': { description: Folder not found or inaccessible }
+        '401': { description: Authentication required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Origin rejected or insufficient permission, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Folder not found or inaccessible, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /workspaces/{workspaceId}/activity:
     parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
     get:
@@ -377,17 +377,17 @@ paths:
                     type: array
                     items: { $ref: '#/components/schemas/Activity' }
                   nextOffset: { type: integer, nullable: true }
-        '400': { description: Invalid query }
-        '401': { description: Authentication required }
-        '403': { description: Membership required }
-        '404': { description: Workspace not found }
+        '400': { description: Invalid query, content: { application/json: { schema: { $ref: '#/components/schemas/CodedError' } } } }
+        '401': { description: Authentication required, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Membership required, content: { application/json: { schema: { $ref: '#/components/schemas/CodedError' } } } }
+        '404': { description: Workspace not found, content: { application/json: { schema: { $ref: '#/components/schemas/CodedError' } } } }
 components:
   securitySchemes:
     sessionCookie: { type: apiKey, in: cookie, name: docstack_session }
   parameters:
     WorkspaceId: { name: workspaceId, in: path, required: true, schema: { type: string } }
     UserId: { name: userId, in: path, required: true, schema: { type: string } }
-    Origin: { name: Origin, in: header, required: true, schema: { type: string }, description: Must match FRONTEND_ORIGIN for write requests }
+    Origin: { name: Origin, in: header, required: false, schema: { type: string }, description: "Must match FRONTEND_ORIGIN on write requests. Browsers send it automatically and do not let scripts set it, so it is optional here; other clients must send it." }
     Limit:
       name: limit
       in: query
@@ -410,6 +410,35 @@ components:
         default: 0
       example: 20
   schemas:
+    Error:
+      type: object
+      description: Returned by the session, Origin, pagination and JSON body checks, and by the workspace, invitation and folder routes
+      required: [message]
+      properties:
+        message: { type: string }
+    ValidationError:
+      type: object
+      required: [message, errors]
+      properties:
+        message: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
+    CodedError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
     Workspace:
       type: object
       required: [id, name, ownerId, role, createdAt, joinedAt]
