@@ -1,26 +1,26 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import ActivityPage from "./pages/ActivityPage";
 import AuthPage from "./pages/AuthPage";
+import FilePage from "./pages/FilePage";
 import HomePage from "./pages/HomePage";
+import InvitePage from "./pages/InvitePage";
+import MembersPage from "./pages/MembersPage";
 import RepositoriesPage from "./pages/RepositoriesPage";
 import WorkshopPage from "./pages/WorkshopPage";
-import InvitePage from "./pages/InvitePage";
-import FilePage from "./pages/FilePage";
-import MembersPage from "./pages/MembersPage";
-import ActivityPage from "./pages/ActivityPage";
 
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<AuthPage key="login" mode="login" />} />
-      <Route path="/register" element={<AuthPage key="register" mode="register" />} />
+      <Route
+        path="/register"
+        element={<AuthPage key="register" mode="register" />}
+      />
       <Route path="/" element={<HomePage />} />
 
       <Route path="/repositories" element={<RepositoriesPage />} />
 
-      <Route
-        path="/repositories/:repoId"
-        element={<WorkshopPage />}
-      />
+      <Route path="/repositories/:repoId" element={<WorkshopPage />} />
 
       <Route
         path="/repositories/:repoId/files/:fileId"

@@ -1,15 +1,4 @@
 import { mockAdapter } from "@uploadcn/core";
-import { useEffect, useRef, useState } from "react";
-import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
-import { Button } from "./ui/button";
-import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from "./ui/dialog";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemFooter, ItemMedia, ItemTitle } from "./ui/item";
-import { Progress, ProgressLabel, ProgressValue } from "./ui/progress";
-import {
-  Upload, UploadDropzone, UploadDropzoneDescription, UploadDropzoneHeader, UploadDropzoneMedia, UploadDropzoneTitle,
-} from "./ui/upload";
 import {
   BookMarkedIcon,
   CheckIcon,
@@ -21,11 +10,40 @@ import {
   FileUpIcon,
   FolderOpenIcon,
   ImageIcon,
+  type LucideIcon,
   PresentationIcon,
   XIcon,
-  type LucideIcon,
 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { formatSize } from "../data/workshop";
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
+import { Button } from "./ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "./ui/dialog";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemFooter,
+  ItemMedia,
+  ItemTitle,
+} from "./ui/item";
+import { Progress, ProgressLabel, ProgressValue } from "./ui/progress";
+import {
+  Upload,
+  UploadDropzone,
+  UploadDropzoneDescription,
+  UploadDropzoneHeader,
+  UploadDropzoneMedia,
+  UploadDropzoneTitle,
+} from "./ui/upload";
 
 type UploadModalProps = {
   locationLabel: string;
@@ -107,7 +125,7 @@ export default function UploadModal({
       const elapsed = performance.now() - startedAt;
       const nextProgress = Math.min(
         100,
-        Math.round((elapsed / duration) * 100)
+        Math.round((elapsed / duration) * 100),
       );
 
       setProgress(nextProgress);
@@ -131,13 +149,19 @@ export default function UploadModal({
   }
 
   return (
-    <Dialog open disablePointerDismissal onOpenChange={(open) => {
-      if (!open) handleClose();
-    }}>
+    <Dialog
+      open
+      disablePointerDismissal
+      onOpenChange={(open) => {
+        if (!open) handleClose();
+      }}
+    >
       <DialogContent className="max-h-[90dvh] grid-cols-1 overflow-y-auto sm:max-w-lg">
         <DialogHeader className="pr-8">
           <DialogTitle>Upload a file</DialogTitle>
-          <DialogDescription>Add a document to your repository.</DialogDescription>
+          <DialogDescription>
+            Add a document to your repository.
+          </DialogDescription>
         </DialogHeader>
 
         <Item variant="muted">
@@ -162,7 +186,9 @@ export default function UploadModal({
                 setError("");
               }
             }}
-            onReject={() => setError("Unable to select this file. Please try another.")}
+            onReject={() =>
+              setError("Unable to select this file. Please try another.")
+            }
           >
             <UploadDropzone
               onDropCapture={(event) => {
@@ -179,8 +205,12 @@ export default function UploadModal({
                 <UploadDropzoneMedia variant="icon">
                   <CloudUploadIcon />
                 </UploadDropzoneMedia>
-                <UploadDropzoneTitle>Drag and drop a file here</UploadDropzoneTitle>
-                <UploadDropzoneDescription>Or browse files on your device</UploadDropzoneDescription>
+                <UploadDropzoneTitle>
+                  Drag and drop a file here
+                </UploadDropzoneTitle>
+                <UploadDropzoneDescription>
+                  Or browse files on your device
+                </UploadDropzoneDescription>
               </UploadDropzoneHeader>
             </UploadDropzone>
           </Upload>
@@ -191,13 +221,21 @@ export default function UploadModal({
             <ItemMedia variant="icon">
               <FileIcon />
             </ItemMedia>
-            <ItemContent className="min-w-0 [overflow-wrap:anywhere]" aria-live="polite">
+            <ItemContent
+              className="min-w-0 [overflow-wrap:anywhere]"
+              aria-live="polite"
+            >
               <ItemTitle>{file.name}</ItemTitle>
               <ItemDescription>{formatSize(file.size)}</ItemDescription>
             </ItemContent>
             {phase === "idle" && (
               <ItemActions>
-                <Button variant="ghost" size="icon" aria-label="Remove selected file" onClick={reset}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Remove selected file"
+                  onClick={reset}
+                >
                   <XIcon />
                 </Button>
               </ItemActions>
@@ -223,16 +261,29 @@ export default function UploadModal({
           <Alert role="status">
             <CircleCheckIcon aria-hidden="true" />
             <AlertTitle>File uploaded successfully</AlertTitle>
-            <AlertDescription>Your file has been added to the repository.</AlertDescription>
+            <AlertDescription>
+              Your file has been added to the repository.
+            </AlertDescription>
           </Alert>
         )}
 
         <DialogFooter>
           <Button variant="outline" onClick={completed ? reset : handleClose}>
-            {completed ? "Upload another" : uploading ? "Cancel upload" : "Cancel"}
+            {completed
+              ? "Upload another"
+              : uploading
+                ? "Cancel upload"
+                : "Cancel"}
           </Button>
-          <Button disabled={uploading} onClick={completed ? handleClose : handleUpload}>
-            {completed ? <CheckIcon data-icon="inline-start" /> : <FileUpIcon data-icon="inline-start" />}
+          <Button
+            disabled={uploading}
+            onClick={completed ? handleClose : handleUpload}
+          >
+            {completed ? (
+              <CheckIcon data-icon="inline-start" />
+            ) : (
+              <FileUpIcon data-icon="inline-start" />
+            )}
             {completed ? "Done" : uploading ? "Uploading…" : "Upload file"}
           </Button>
         </DialogFooter>

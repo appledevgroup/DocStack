@@ -23,13 +23,16 @@ export type RepositoryItem = {
 
 export const workshopRepository = {
   name: "Workshop",
-  description: "Event proposals, schedules and planning documents for the workshop.",
+  description:
+    "Event proposals, schedules and planning documents for the workshop.",
   path: "/repositories/workshop",
 };
 
-export const EVENT_PROPOSAL_PATH = "/repositories/workshop/files/event-proposal";
+export const EVENT_PROPOSAL_PATH =
+  "/repositories/workshop/files/event-proposal";
 
-const currentProposal = versions.find((version) => version.current) ?? versions[0];
+const currentProposal =
+  versions.find((version) => version.current) ?? versions[0];
 
 export const workshopItems: RepositoryItem[] = [
   {
@@ -77,7 +80,10 @@ export const workshopItems: RepositoryItem[] = [
 export const files = workshopItems.filter((item) => item.type !== "Folder");
 
 /** The ids of an item and, for a folder, of everything inside it at any depth. */
-export function idsWithContents(items: RepositoryItem[], id: string): Set<string> {
+export function idsWithContents(
+  items: RepositoryItem[],
+  id: string,
+): Set<string> {
   const ids = new Set([id]);
   // Adding to a Set while looping over it also visits the new entries.
   for (const parentId of ids) {
@@ -90,7 +96,9 @@ export function idsWithContents(items: RepositoryItem[], id: string): Set<string
 
 export function fileTypeOf(fileName: string): ItemType {
   const dot = fileName.lastIndexOf(".");
-  return dot > 0 && dot < fileName.length - 1 ? fileName.slice(dot + 1).toUpperCase() : "FILE";
+  return dot > 0 && dot < fileName.length - 1
+    ? fileName.slice(dot + 1).toUpperCase()
+    : "FILE";
 }
 
 export function formatSize(bytes?: number): string {

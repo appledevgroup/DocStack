@@ -17,10 +17,19 @@ function useWorkspaceState() {
     setCurrentId(id);
   }
 
-  return { workspaces, current, canEdit: current.role !== "VIEWER", isOwner: current.role === "OWNER", select: setCurrentId, add };
+  return {
+    workspaces,
+    current,
+    canEdit: current.role !== "VIEWER",
+    isOwner: current.role === "OWNER",
+    select: setCurrentId,
+    add,
+  };
 }
 
-const Context = createContext<ReturnType<typeof useWorkspaceState> | null>(null);
+const Context = createContext<ReturnType<typeof useWorkspaceState> | null>(
+  null,
+);
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   return <Context value={useWorkspaceState()}>{children}</Context>;
@@ -28,6 +37,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
 export function useWorkspace() {
   const context = useContext(Context);
-  if (!context) throw new Error("useWorkspace must be used inside WorkspaceProvider");
+  if (!context)
+    throw new Error("useWorkspace must be used inside WorkspaceProvider");
   return context;
 }

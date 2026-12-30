@@ -1,4 +1,4 @@
-import { createCn } from "cn/config"
+import { createCn } from "cn/config";
 
 /**
  * Merges Tailwind classes. The plain "cn" package doesn't know the custom text
@@ -27,4 +27,4 @@ export const cn = createCn({
       ],
     },
   },
-})
+});

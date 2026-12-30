@@ -1,6 +1,12 @@
+import {
+  BookMarkedIcon,
+  FileTextIcon,
+  FileTypeIcon,
+  type LucideIcon,
+  SearchIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { BookMarkedIcon, FileTextIcon, FileTypeIcon, SearchIcon, type LucideIcon } from "lucide-react";
 import {
   Combobox,
   ComboboxCollection,
@@ -14,7 +20,14 @@ import {
   useComboboxAnchor,
 } from "@/components/ui/combobox";
 import { InputGroupAddon } from "@/components/ui/input-group";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { useRepositories } from "../data/RepositoriesContext";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
 import VersionBadge from "./VersionBadge";
@@ -33,10 +46,17 @@ type ResultGroup = { label: string; items: Result[] };
 
 function matches(result: Result, query: string) {
   const term = query.trim().toLowerCase();
-  return result.label.toLowerCase().includes(term) || (result.repository ?? "").toLowerCase().includes(term);
+  return (
+    result.label.toLowerCase().includes(term) ||
+    (result.repository ?? "").toLowerCase().includes(term)
+  );
 }
 
-export default function GlobalSearch({ workspaceName }: { workspaceName: string }) {
+export default function GlobalSearch({
+  workspaceName,
+}: {
+  workspaceName: string;
+}) {
   const { files } = useWorkshopItems();
   const { repositories } = useRepositories();
   const [open, setOpen] = useState(false);
@@ -61,14 +81,20 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
           label: file.name,
           path: `/repositories/${slug}/files/${file.id}`,
           icon: file.name.endsWith(".pdf") ? FileTypeIcon : FileTextIcon,
-          repository: repositories.find((repo) => repo.slug === slug)?.name ?? "",
+          repository:
+            repositories.find((repo) => repo.slug === slug)?.name ?? "",
           version: file.version ?? 1,
         };
       }),
     },
     {
       label: "Repositories",
-      items: repositories.map((repo) => ({ id: repo.slug, label: repo.name, path: repo.path, icon: BookMarkedIcon })),
+      items: repositories.map((repo) => ({
+        id: repo.slug,
+        label: repo.name,
+        path: repo.path,
+        icon: BookMarkedIcon,
+      })),
     },
   ].filter((group) => group.items.length > 0);
 
@@ -87,7 +113,11 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
       }}
     >
       <div className="w-full md:relative">
-        <div ref={anchorRef} aria-hidden="true" className="pointer-events-none absolute inset-x-4 inset-y-0 md:inset-x-0" />
+        <div
+          ref={anchorRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-4 inset-y-0 md:inset-x-0"
+        />
         <ComboboxInput
           className="w-full"
           showTrigger={false}
@@ -108,14 +138,20 @@ export default function GlobalSearch({ workspaceName }: { workspaceName: string 
               <ComboboxLabel>{group.label}</ComboboxLabel>
               <ComboboxCollection>
                 {(result: Result) => (
-                  <ComboboxItem key={result.id} value={result} render={<Link to={result.path} onClick={close} />}>
+                  <ComboboxItem
+                    key={result.id}
+                    value={result}
+                    render={<Link to={result.path} onClick={close} />}
+                  >
                     <Item size="xs" className="p-0">
                       <ItemMedia variant="icon">
                         <result.icon />
                       </ItemMedia>
                       <ItemContent className="min-w-0 [overflow-wrap:anywhere]">
                         <ItemTitle>{result.label}</ItemTitle>
-                        {result.repository && <ItemDescription>{result.repository}</ItemDescription>}
+                        {result.repository && (
+                          <ItemDescription>{result.repository}</ItemDescription>
+                        )}
                       </ItemContent>
                       {result.version !== undefined && (
                         <ItemActions>
