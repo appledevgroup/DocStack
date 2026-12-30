@@ -2,7 +2,7 @@ import Dropdown from "../components/Dropdown";
 import { useWorkspace } from "../data/WorkspaceContext";
 import { useEffect, useState, type FormEvent } from "react";
 import AppLayout from "../components/AppLayout";
-import Modal from "../components/Modal";
+import { ConfirmModal } from "../components/Modal";
 import { initialMembers, roleLabels, type Member, type Role } from "../data/team";
 
 const roleOptions = [
@@ -50,10 +50,10 @@ function Members() {
           <p className="text-body text-on-surface-muted">Who can see and change files in {current.name}.</p>
         </div>
 
-        <form onSubmit={invite} hidden={!isOwner} className="flex flex-col gap-3 sm:flex-row [&[hidden]]:hidden">
+        <form onSubmit={invite} hidden={!isOwner} className="flex flex-col gap-3 sm:flex-row sm:items-center [&[hidden]]:hidden">
           <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
             aria-label="Email to invite" placeholder="Email address" className={`${control} min-w-0 flex-1`} />
-          <Dropdown label="Role for invite" value={role} options={roleOptions} onChange={(v) => setRole(v as Role)} className="sm:w-32" />
+          <Dropdown label="Role for invite" value={role} options={roleOptions} onChange={(v) => setRole(v as Role)} className="w-full sm:w-32" />
           <button type="submit" className="rounded-full bg-primary px-5 py-2.5 text-label text-on-primary">Send invite</button>
         </form>
         {error && <p role="alert" className="text-body text-danger">{error}</p>}
@@ -90,10 +90,9 @@ function Members() {
       </main>
 
       {removing && (
-        <Modal title="Remove member?" submitLabel="Remove" danger onClose={() => setRemoving(null)}
-          onSubmit={() => { setMembers(members.filter((m) => m.id !== removing.id)); setRemoving(null); }}>
-          <p className="text-body text-on-surface-muted">{removing.name} will lose access to this workspace.</p>
-        </Modal>
+        <ConfirmModal title="Remove member?" confirmLabel="Remove" onClose={() => setRemoving(null)}
+          description={`${removing.name} will lose access to this workspace.`}
+          onConfirm={() => { setMembers(members.filter((m) => m.id !== removing.id)); setRemoving(null); }} />
       )}
     </AppLayout>
   );
