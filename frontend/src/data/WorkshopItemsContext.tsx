@@ -9,6 +9,8 @@ import {
   workshopItems,
 } from "./workshop";
 
+export const MAX_NOTE_LENGTH = 1000;
+
 export type Version = {
   version: number;
   date: string;
@@ -21,15 +23,13 @@ export type Version = {
 type WorkshopItems = {
   /** Newest first. */
   historyOf: (item: RepositoryItem) => Version[];
-  addVersion: (id: string, file: File) => Promise<void>;
+  addVersion: (id: string, file: File, note?: string) => Promise<void>;
   restoreVersion: (id: string, version: number) => void;
   items: RepositoryItem[];
-  /** Files only (no folders), for search and counts. */
   files: RepositoryItem[];
   addFile: (file: File, parentId: string | null, repo: string) => void;
   addFolder: (name: string, parentId: string | null, repo: string) => void;
   renameItem: (id: string, name: string) => void;
-  /** Deleting a folder also deletes everything inside it. */
   deleteItem: (id: string) => void;
 };
 
@@ -39,7 +39,6 @@ function formatNow(now: Date) {
 
 const WorkshopItemsContext = createContext<WorkshopItems | null>(null);
 
-/** Holds the Workshop files in memory, so changes last until the page reloads. */
 export function WorkshopItemsProvider({
   children,
 }: {
@@ -99,9 +98,9 @@ export function WorkshopItemsProvider({
     );
   }
 
-  async function addVersion(id: string, file: File) {
+  async function addVersion(id: string, file: File, note = "") {
     push(id, {
-      changeNote: "Uploaded a new version.",
+      changeNote: note.trim().slice(0, MAX_NOTE_LENGTH),
       content: await textOf(file),
       blob: file,
     });

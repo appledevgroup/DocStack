@@ -1,13 +1,20 @@
 import { CheckIcon } from "lucide-react";
 import { Badge } from "./ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { Button } from "./ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "./ui/card";
 import {
   Item,
   ItemActions,
   ItemContent,
   ItemDescription,
   ItemGroup,
-  ItemTitle,
 } from "./ui/item";
 
 export const versions = [
@@ -49,50 +56,83 @@ type Props = {
     uploader: string;
     changeNote: string;
   }[];
-  selectedVersion: number;
+  /** One version when previewing, up to two when comparing. */
+  selected: number[];
+  comparing: boolean;
   onVersionSelect: (version: number) => void;
+  onCompareToggle: () => void;
 };
 
 export default function VersionHistory({
   versions,
-  selectedVersion,
+  selected,
+  comparing,
   onVersionSelect,
+  onCompareToggle,
 }: Props) {
+  const older = Math.min(...selected);
+
   return (
     <Card role="region" aria-label="Version history">
       <CardHeader>
         <CardTitle>
           <h2>Version history</h2>
         </CardTitle>
+        {comparing && (
+          <CardDescription aria-live="polite">
+            Pick two versions ({selected.length} of 2 selected).
+          </CardDescription>
+        )}
+        {versions.length > 1 && (
+          <CardAction>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onCompareToggle}
+            >
+              {comparing ? "Close comparison" : "Compare versions"}
+            </Button>
+          </CardAction>
+        )}
       </CardHeader>
       <CardContent>
         <ItemGroup>
           {versions.map((entry, index) => {
-            const selected = entry.version === selectedVersion;
+            const isSelected = selected.includes(entry.version);
             return (
               <div key={entry.version} role="listitem">
                 <Item
                   size="sm"
-                  variant={selected ? "muted" : "outline"}
+                  variant={isSelected ? "muted" : "outline"}
                   render={
                     <button
                       type="button"
-                      aria-pressed={selected}
+                      aria-pressed={isSelected}
                       onClick={() => onVersionSelect(entry.version)}
                     />
                   }
                 >
-                  <ItemContent className="min-w-0 [overflow-wrap:anywhere]">
-                    <ItemTitle>
+                  <ItemContent className="min-w-0 text-left [overflow-wrap:anywhere]">
+                    <div className="flex items-center gap-2 text-sm font-medium">
                       v{entry.version}
                       {index === 0 && <Badge>Current</Badge>}
-                    </ItemTitle>
-                    <ItemDescription>{entry.changeNote}</ItemDescription>
+                      {comparing && isSelected && selected.length === 2 && (
+                        <Badge variant="outline">
+                          {entry.version === older ? "Older" : "Newer"}
+                        </Badge>
+                      )}
+                    </div>
+                    {entry.changeNote && (
+                      <ItemDescription className="line-clamp-none whitespace-pre-wrap">
+                        {entry.changeNote}
+                      </ItemDescription>
+                    )}
                     <ItemDescription>
                       {entry.uploader}, {entry.date}
                     </ItemDescription>
                   </ItemContent>
-                  {selected && (
+                  {isSelected && (
                     <ItemActions>
                       <CheckIcon className="size-4" aria-hidden="true" />
                     </ItemActions>
