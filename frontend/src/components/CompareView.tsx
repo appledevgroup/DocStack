@@ -1,3 +1,6 @@
+import type { Version } from "../data/WorkshopItemsContext";
+import { formatSize } from "../data/workshop";
+import { Button } from "./ui/button";
 import {
   Table,
   TableBody,
@@ -37,13 +40,57 @@ function diffLines(before: string, after: string): Row[] {
   return rows;
 }
 
-export default function CompareView({
-  from,
-  to,
-}: {
-  from: { version: number; content: string };
-  to: { version: number; content: string };
-}) {
+type Props = {
+  /** The older version, shown on the left. */
+  from: Version;
+  /** The newer version, shown on the right. */
+  to: Version;
+  onDownload: (version: Version) => void;
+};
+
+export default function CompareView({ from, to, onDownload }: Props) {
+  if (from.content === undefined || to.content === undefined) {
+    return (
+      <div>
+        <p className="px-5 pt-5 text-body text-on-surface-muted">
+          A line-by-line comparison isn't available for these versions.
+        </p>
+        <div className="grid gap-4 p-5 sm:grid-cols-2">
+          {[from, to].map((entry) => (
+            <section
+              key={entry.version}
+              aria-label={`Version ${entry.version}`}
+              className="flex min-w-0 flex-col items-start gap-2 rounded-xl border border-outline p-4 [overflow-wrap:anywhere]"
+            >
+              <h3 className="text-title">v{entry.version}</h3>
+              <p className="text-body">
+                {entry.uploader}, {entry.date}
+              </p>
+              <p className="text-body text-on-surface-muted">
+                {entry.blob
+                  ? formatSize(entry.blob.size)
+                  : "File size not available"}
+              </p>
+              {entry.changeNote && (
+                <p className="text-body whitespace-pre-wrap">
+                  {entry.changeNote}
+                </p>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!entry.blob && entry.content === undefined}
+                onClick={() => onDownload(entry)}
+              >
+                Download v{entry.version}
+              </Button>
+            </section>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   const cell = "w-1/2 whitespace-pre-wrap align-top [overflow-wrap:anywhere]";
   return (
     // shadcn/ui has no diff view, so the monospace text and the line colours are ours.
