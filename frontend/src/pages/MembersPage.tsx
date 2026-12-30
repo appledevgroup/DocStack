@@ -2,6 +2,17 @@ import { type FormEvent, useEffect, useState } from "react";
 import AppLayout from "../components/AppLayout";
 import Dropdown from "../components/Dropdown";
 import { ConfirmModal } from "../components/Modal";
+import { Badge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
+import { Field, FieldError } from "../components/ui/field";
+import { Input } from "../components/ui/input";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from "../components/ui/item";
 import {
   initialMembers,
   type Member,
@@ -14,9 +25,6 @@ const roleOptions = [
   { value: "EDITOR", label: "Editor" },
   { value: "VIEWER", label: "Viewer" },
 ];
-
-const control =
-  "rounded-xl border border-outline bg-surface-elevated px-3 py-2 text-body text-on-surface focus-visible:outline-2 focus-visible:outline-primary";
 
 export default function MembersPage() {
   const { current } = useWorkspace();
@@ -64,111 +72,108 @@ function Members() {
     <AppLayout>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8 md:px-8">
         <div>
-          <h1 className="font-display text-[28px] leading-9">
-            Members and access
-          </h1>
-          <p className="text-body text-on-surface-muted">
+          <h1 className="font-display text-2xl">Members and access</h1>
+          <p className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
             Who can see and change files in {current.name}.
           </p>
         </div>
-
-        <form
-          onSubmit={invite}
-          hidden={!isOwner}
-          className="flex flex-col gap-3 sm:flex-row sm:items-center [&[hidden]]:hidden"
-        >
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            aria-label="Email to invite"
-            placeholder="Email address"
-            className={`${control} min-w-0 flex-1`}
-          />
-          <Dropdown
-            label="Role for invite"
-            value={role}
-            options={roleOptions}
-            onChange={(v) => setRole(v as Role)}
-            className="w-full sm:w-32"
-          />
-          <button
-            type="submit"
-            className="rounded-full bg-primary px-5 py-2.5 text-label text-on-primary"
+        {isOwner && (
+          <form
+            onSubmit={invite}
+            className="flex flex-col gap-3 sm:flex-row sm:items-start"
           >
-            Send invite
-          </button>
-        </form>
-        {error && (
-          <p role="alert" className="text-body text-danger">
-            {error}
-          </p>
+            <Field data-invalid={Boolean(error)} className="min-w-0 sm:flex-1">
+              <Input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError("");
+                }}
+                aria-label="Email to invite"
+                placeholder="Email address"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "invite-error" : undefined}
+              />
+              {error && <FieldError id="invite-error">{error}</FieldError>}
+            </Field>
+            <Dropdown
+              label="Role for invite"
+              value={role}
+              options={roleOptions}
+              onChange={(v) => setRole(v as Role)}
+              className="w-full sm:w-32"
+            />
+            <Button type="submit">Send invite</Button>
+          </form>
         )}
-
-        <ul className="divide-y divide-outline border-y border-outline">
+        <ul className="flex flex-col gap-2">
           {members.map((member) => (
-            <li
-              key={member.id}
-              className="flex flex-wrap items-center gap-3 py-3"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="text-body-lg">{member.name}</p>
-                <p className="truncate text-label-md text-on-surface-muted">
-                  {member.email}
-                </p>
-              </div>
-              {member.role === "OWNER" || !isOwner ? (
-                <span className="text-label text-on-surface-muted">
-                  {roleLabels[member.role]}
-                </span>
-              ) : (
-                <>
-                  <Dropdown
-                    label={`Role for ${member.name}`}
-                    value={member.role}
-                    options={roleOptions}
-                    className="w-32"
-                    onChange={(v) =>
-                      setMembers(
-                        members.map((m) =>
-                          m.id === member.id ? { ...m, role: v as Role } : m,
-                        ),
-                      )
-                    }
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setRemoving(member)}
-                    className="text-label text-danger hover:underline"
-                  >
-                    Remove
-                  </button>
-                </>
-              )}
+            <li key={member.id}>
+              <Item variant="outline">
+                <ItemContent className="min-w-0 basis-40">
+                  <ItemTitle>{member.name}</ItemTitle>
+                  <ItemDescription className="truncate">
+                    {member.email}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  {member.role === "OWNER" || !isOwner ? (
+                    <Badge variant="secondary">{roleLabels[member.role]}</Badge>
+                  ) : (
+                    <>
+                      <Dropdown
+                        label={`Role for ${member.name}`}
+                        value={member.role}
+                        options={roleOptions}
+                        className="w-32"
+                        onChange={(v) =>
+                          setMembers(
+                            members.map((m) =>
+                              m.id === member.id
+                                ? { ...m, role: v as Role }
+                                : m,
+                            ),
+                          )
+                        }
+                      />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        onClick={() => setRemoving(member)}
+                      >
+                        Remove
+                      </Button>
+                    </>
+                  )}
+                </ItemActions>
+              </Item>
             </li>
           ))}
           {isOwner &&
             invites.map((pending) => (
-              <li
-                key={pending.email}
-                className="flex flex-wrap items-center gap-3 py-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-body-lg">{pending.email}</p>
-                  <p className="text-label-md text-on-surface-muted">
-                    Invite pending as {roleLabels[pending.role]}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setInvites(invites.filter((i) => i !== pending))
-                  }
-                  className="text-label text-danger hover:underline"
-                >
-                  Revoke
-                </button>
+              <li key={pending.email}>
+                <Item variant="outline">
+                  <ItemContent className="min-w-0 basis-40">
+                    <ItemTitle className="max-w-full">
+                      <span className="truncate">{pending.email}</span>
+                    </ItemTitle>
+                    <ItemDescription>
+                      Invite pending as {roleLabels[pending.role]}
+                    </ItemDescription>
+                  </ItemContent>
+                  <ItemActions>
+                    <Button
+                      variant="destructive"
+                      onClick={() =>
+                        setInvites(invites.filter((i) => i !== pending))
+                      }
+                    >
+                      Revoke
+                    </Button>
+                  </ItemActions>
+                </Item>
               </li>
             ))}
         </ul>

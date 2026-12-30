@@ -1,10 +1,31 @@
-import { FileTextIcon, FileTypeIcon } from "lucide-react";
+import {
+  ActivityIcon,
+  ArrowRightIcon,
+  FileTextIcon,
+  FileTypeIcon,
+  PlusIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import DocumentStack from "../components/DocumentStack";
 import { NameModal } from "../components/Modal";
 import RepositoryList from "../components/RepositoryList";
+import { Button } from "../components/ui/button";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../components/ui/empty";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "../components/ui/item";
+import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
 import VersionBadge from "../components/VersionBadge";
 import {
   type Activity,
@@ -32,17 +53,14 @@ export default function HomePage() {
           className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12"
         >
           <div className="flex flex-col items-start gap-6 lg:col-span-7">
-            <h1
-              id="welcome-heading"
-              className="font-display text-display-mobile text-on-canvas md:text-display"
-            >
+            <h1 id="welcome-heading" className="font-display text-2xl">
               Welcome back,
               <br />
               <span className="text-primary">{currentUser.name}</span>
             </h1>
 
             <div className="flex flex-col items-start gap-3">
-              <span className="text-label-md text-on-surface-muted">
+              <span className="text-sm text-muted-foreground">
                 {current.id === "w1"
                   ? "Featured document"
                   : "No featured document yet"}
@@ -57,9 +75,9 @@ export default function HomePage() {
                 <FileTextIcon
                   fill="currentColor"
                   fillOpacity={0.2}
-                  className="size-[24px] text-on-canvas"
+                  className="size-6"
                 />
-                <span className="font-display text-headline text-on-canvas">
+                <span className="font-display text-xl">
                   {featuredDocument.name}
                 </span>
                 <VersionBadge
@@ -71,12 +89,12 @@ export default function HomePage() {
               </div>
 
               {current.id === "w1" && featuredDocument.path && (
-                <Link
-                  to={featuredDocument.path}
-                  className="mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-label text-on-primary transition-opacity duration-150 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
+                <Button
+                  nativeButton={false}
+                  render={<Link to={featuredDocument.path} />}
                 >
-                  Open document →
-                </Link>
+                  Open document <ArrowRightIcon />
+                </Button>
               )}
             </div>
           </div>
@@ -90,25 +108,26 @@ export default function HomePage() {
           aria-label="Workspaces"
           className="flex flex-wrap items-center gap-2"
         >
-          <h2 className="mr-2 font-display text-headline">Workspaces</h2>
-          {workspaces.map((w) => (
-            <button
-              key={w.id}
-              type="button"
-              aria-pressed={w.id === current.id}
-              onClick={() => select(w.id)}
-              className={`rounded-full border px-4 py-2 text-label ${w.id === current.id ? "border-secondary-border bg-secondary-container text-on-secondary-container" : "border-outline"}`}
-            >
-              {w.name}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => setCreating(true)}
-            className="px-3 py-2 text-label text-primary hover:underline"
+          <h2 className="mr-2 font-display text-xl">Workspaces</h2>
+          <ToggleGroup
+            variant="outline"
+            aria-label="Select workspace"
+            className="max-w-full flex-wrap"
+            value={[current.id]}
+            onValueChange={([id]) => {
+              if (id) select(id);
+            }}
           >
+            {workspaces.map((w) => (
+              <ToggleGroupItem key={w.id} value={w.id} className="max-w-full">
+                <span className="truncate">{w.name}</span>
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <Button variant="outline" onClick={() => setCreating(true)}>
+            <PlusIcon />
             Create workspace
-          </button>
+          </Button>
         </section>
         {creating && (
           <NameModal
@@ -127,10 +146,7 @@ export default function HomePage() {
           aria-labelledby="top-repos-heading"
           className="flex flex-col gap-4"
         >
-          <h2
-            id="top-repos-heading"
-            className="font-display text-headline text-on-canvas"
-          >
+          <h2 id="top-repos-heading" className="font-display text-xl">
             Top repositories
           </h2>
           <RepositoryList
@@ -143,15 +159,12 @@ export default function HomePage() {
           aria-labelledby="recent-activity-heading"
           className="flex flex-col gap-3"
         >
-          <h2
-            id="recent-activity-heading"
-            className="font-display text-headline text-on-canvas"
-          >
+          <h2 id="recent-activity-heading" className="font-display text-xl">
             Recent activity
           </h2>
 
           {current.id === "w1" && recentActivity.length > 0 ? (
-            <ul className="divide-y divide-outline border-y border-outline">
+            <ul className="flex flex-col gap-2">
               {recentActivity.map((activity) => (
                 <li key={activity.id}>
                   <ActivityRow activity={activity} />
@@ -159,9 +172,14 @@ export default function HomePage() {
               ))}
             </ul>
           ) : (
-            <p className="text-body text-on-surface-muted">
-              No recent activity yet.
-            </p>
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <ActivityIcon />
+                </EmptyMedia>
+                <EmptyTitle>No recent activity yet.</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
           )}
         </section>
       </main>
@@ -170,41 +188,22 @@ export default function HomePage() {
 }
 
 function ActivityRow({ activity }: { activity: Activity }) {
-  const content = (
-    <>
-      <div className="col-span-12 flex min-w-0 items-center gap-3 sm:col-span-5">
-        {activity.kind === "pdf" ? (
-          <FileTypeIcon className="size-[22px] shrink-0 text-on-surface-muted" />
-        ) : (
-          <FileTextIcon
-            fill="currentColor"
-            fillOpacity={0.2}
-            className="size-[22px] shrink-0 text-on-surface-muted"
-          />
-        )}
-        <span className="truncate text-body-lg text-on-canvas">
-          {activity.fileName}
-        </span>
-      </div>
-      <span className="col-span-6 pl-9 text-body text-on-surface-muted sm:col-span-4 sm:pl-0">
-        {activity.summary}
-      </span>
-      <span className="col-span-6 text-right text-body text-on-surface-muted tabular-nums sm:col-span-3">
-        {activity.time}
-      </span>
-    </>
-  );
-
-  const base = "grid grid-cols-12 items-center gap-x-3 gap-y-1 px-2 py-4";
-
-  return activity.path ? (
-    <Link
-      to={activity.path}
-      className={`${base} transition-colors duration-150 hover:bg-surface/80 focus-visible:ring-2 focus-visible:ring-secondary focus-visible:outline-none`}
+  const Icon = activity.kind === "pdf" ? FileTypeIcon : FileTextIcon;
+  return (
+    <Item
+      variant="outline"
+      render={activity.path ? <Link to={activity.path} /> : undefined}
     >
-      {content}
-    </Link>
-  ) : (
-    <div className={base}>{content}</div>
+      <ItemMedia variant="icon">
+        <Icon />
+      </ItemMedia>
+      <ItemContent className="min-w-0">
+        <ItemTitle className="max-w-full">
+          <span className="truncate">{activity.fileName}</span>
+        </ItemTitle>
+        <ItemDescription>{activity.summary}</ItemDescription>
+      </ItemContent>
+      <time className="text-xs text-muted-foreground">{activity.time}</time>
+    </Item>
   );
 }
