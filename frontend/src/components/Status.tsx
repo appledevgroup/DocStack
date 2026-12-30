@@ -1,10 +1,27 @@
 import { CircleAlertIcon } from "lucide-react";
 import { Button } from "./ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "./ui/empty";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "./ui/empty";
 import { Spinner } from "./ui/spinner";
 
 /** Loading and error states. Pass these real request flags once the API is wired up. */
-export default function Status({ loading, error, onRetry, children }: { loading?: boolean; error?: string; onRetry?: () => void; children: React.ReactNode }) {
+export default function Status({
+  loading,
+  error,
+  onRetry,
+  children,
+}: {
+  loading?: boolean;
+  error?: string;
+  onRetry?: () => void;
+  children: React.ReactNode;
+}) {
   if (loading)
     return (
       <Empty>

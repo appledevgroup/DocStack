@@ -1,11 +1,11 @@
-import { useWorkspace } from "../data/WorkspaceContext";
+import { BookPlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import CreateRepositoryModal from "../components/CreateRepositoryModal";
-import { BookPlusIcon } from "lucide-react";
 import RepositoryList from "../components/RepositoryList";
 import { useRepositories } from "../data/RepositoriesContext";
+import { useWorkspace } from "../data/WorkspaceContext";
 
 export default function RepositoriesPage() {
   const { current, canEdit } = useWorkspace();
@@ -25,13 +25,19 @@ export default function RepositoriesPage() {
         <nav aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-2 text-body text-on-surface-muted">
             <li>
-              <Link to="/" className="rounded px-1 hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+              <Link
+                to="/"
+                className="rounded px-1 hover:text-on-surface focus-visible:ring-2 focus-visible:ring-secondary focus-visible:outline-none"
+              >
                 {current.name}
               </Link>
             </li>
             <li aria-hidden="true">/</li>
             <li>
-              <span aria-current="page" className="px-1 font-medium text-on-surface">
+              <span
+                aria-current="page"
+                className="px-1 font-medium text-on-surface"
+              >
                 Repositories
               </span>
             </li>
@@ -40,20 +46,22 @@ export default function RepositoriesPage() {
 
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex flex-col">
-            <h1 className="font-display text-[28px] leading-9 text-on-canvas">Repositories</h1>
+            <h1 className="font-display text-[28px] leading-9 text-on-canvas">
+              Repositories
+            </h1>
             <p className="text-body text-on-surface-muted">
               All shared document repositories in {current.name}.
             </p>
           </div>
           {canEdit && (
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-label text-on-primary transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
-          >
-            <BookPlusIcon className="size-[18px]" />
-            Create repository
-          </button>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-label text-on-primary transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
+            >
+              <BookPlusIcon className="size-[18px]" />
+              Create repository
+            </button>
           )}
         </div>
 

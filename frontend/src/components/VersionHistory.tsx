@@ -1,7 +1,14 @@
 import { CheckIcon } from "lucide-react";
 import { Badge } from "./ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "./ui/item";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "./ui/item";
 
 export const versions = [
   {
@@ -36,12 +43,21 @@ export const versions = [
 ];
 
 type Props = {
-  versions: { version: number; date: string; uploader: string; changeNote: string }[];
+  versions: {
+    version: number;
+    date: string;
+    uploader: string;
+    changeNote: string;
+  }[];
   selectedVersion: number;
   onVersionSelect: (version: number) => void;
 };
 
-export default function VersionHistory({ versions, selectedVersion, onVersionSelect }: Props) {
+export default function VersionHistory({
+  versions,
+  selectedVersion,
+  onVersionSelect,
+}: Props) {
   return (
     <Card role="region" aria-label="Version history">
       <CardHeader>
@@ -58,7 +74,13 @@ export default function VersionHistory({ versions, selectedVersion, onVersionSel
                 <Item
                   size="sm"
                   variant={selected ? "muted" : "outline"}
-                  render={<button type="button" aria-pressed={selected} onClick={() => onVersionSelect(entry.version)} />}
+                  render={
+                    <button
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => onVersionSelect(entry.version)}
+                    />
+                  }
                 >
                   <ItemContent className="min-w-0 [overflow-wrap:anywhere]">
                     <ItemTitle>
@@ -66,7 +88,9 @@ export default function VersionHistory({ versions, selectedVersion, onVersionSel
                       {index === 0 && <Badge>Current</Badge>}
                     </ItemTitle>
                     <ItemDescription>{entry.changeNote}</ItemDescription>
-                    <ItemDescription>{entry.uploader}, {entry.date}</ItemDescription>
+                    <ItemDescription>
+                      {entry.uploader}, {entry.date}
+                    </ItemDescription>
                   </ItemContent>
                   {selected && (
                     <ItemActions>

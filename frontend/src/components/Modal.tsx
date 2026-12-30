@@ -1,14 +1,25 @@
 import { useId, useRef, useState } from "react";
-import { Field, FieldError, FieldLabel } from "./ui/field";
-import { Input } from "./ui/input";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "./ui/alert-dialog";
 import { Button } from "./ui/button";
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "./ui/alert-dialog";
-import {
-  Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "./ui/dialog";
+import { Field, FieldError, FieldLabel } from "./ui/field";
+import { Input } from "./ui/input";
 
 type ModalProps = {
   title: string;
@@ -27,9 +38,13 @@ export default function Modal({
   children,
 }: ModalProps) {
   return (
-    <Dialog open disablePointerDismissal onOpenChange={(open) => {
-      if (!open) onClose();
-    }}>
+    <Dialog
+      open
+      disablePointerDismissal
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <form
           className="flex flex-col gap-4"
@@ -40,11 +55,15 @@ export default function Modal({
           }}
         >
           <DialogHeader className="pr-8">
-            <DialogTitle className="[overflow-wrap:anywhere]">{title}</DialogTitle>
+            <DialogTitle className="[overflow-wrap:anywhere]">
+              {title}
+            </DialogTitle>
           </DialogHeader>
           {children}
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              Cancel
+            </DialogClose>
             <Button type="submit">{submitLabel}</Button>
           </DialogFooter>
         </form>
@@ -62,19 +81,32 @@ type ConfirmModalProps = {
 };
 
 /** Asks before doing something destructive, such as deleting a file. */
-export function ConfirmModal({ title, description, confirmLabel, onConfirm, onClose }: ConfirmModalProps) {
+export function ConfirmModal({
+  title,
+  description,
+  confirmLabel,
+  onConfirm,
+  onClose,
+}: ConfirmModalProps) {
   return (
-    <AlertDialog open onOpenChange={(open) => {
-      if (!open) onClose();
-    }}>
+    <AlertDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription className="[overflow-wrap:anywhere]">{description}</AlertDialogDescription>
+          <AlertDialogDescription className="[overflow-wrap:anywhere]">
+            {description}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={onConfirm}>{confirmLabel}</AlertDialogAction>
+          <AlertDialogAction variant="destructive" onClick={onConfirm}>
+            {confirmLabel}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -122,18 +154,24 @@ export function NameModal({
   }
 
   return (
-    <Modal title={title} submitLabel={submitLabel} onSubmit={handleSubmit} onClose={onClose}>
+    <Modal
+      title={title}
+      submitLabel={submitLabel}
+      onSubmit={handleSubmit}
+      onClose={onClose}
+    >
       <Field data-invalid={Boolean(error)}>
-        <FieldLabel htmlFor={inputId}>
-          {label}
-        </FieldLabel>
+        <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
         <Input
           ref={inputRef}
           onFocus={(event) => {
             if (selectedOnce.current) return;
             selectedOnce.current = true;
             const dot = keepExtension ? initialName.lastIndexOf(".") : -1;
-            event.currentTarget.setSelectionRange(0, dot > 0 ? dot : initialName.length);
+            event.currentTarget.setSelectionRange(
+              0,
+              dot > 0 ? dot : initialName.length,
+            );
           }}
           id={inputId}
           type="text"

@@ -1,10 +1,22 @@
 import { createContext, useContext, useState } from "react";
-import { currentUser } from "./dashboard";
 import { versions as proposalVersions } from "../components/VersionHistory";
+import { currentUser } from "./dashboard";
 import { useWorkspace } from "./WorkspaceContext";
-import { fileTypeOf, idsWithContents, workshopItems, type RepositoryItem } from "./workshop";
+import {
+  fileTypeOf,
+  idsWithContents,
+  type RepositoryItem,
+  workshopItems,
+} from "./workshop";
 
-export type Version = { version: number; date: string; uploader: string; changeNote: string; content?: string; blob?: Blob };
+export type Version = {
+  version: number;
+  date: string;
+  uploader: string;
+  changeNote: string;
+  content?: string;
+  blob?: Blob;
+};
 
 type WorkshopItems = {
   /** Newest first. */
@@ -28,37 +40,82 @@ function formatNow(now: Date) {
 const WorkshopItemsContext = createContext<WorkshopItems | null>(null);
 
 /** Holds the Workshop files in memory, so changes last until the page reloads. */
-export function WorkshopItemsProvider({ children }: { children: React.ReactNode }) {
+export function WorkshopItemsProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { current } = useWorkspace();
   const [items, setItems] = useState(workshopItems);
-  const visible = items.filter((item) => (item.workspaceId ?? "w1") === current.id);
+  const visible = items.filter(
+    (item) => (item.workspaceId ?? "w1") === current.id,
+  );
 
-  const [histories, setHistories] = useState<Record<string, Version[]>>({ "event-proposal": proposalVersions });
+  const [histories, setHistories] = useState<Record<string, Version[]>>({
+    "event-proposal": proposalVersions,
+  });
 
   function historyOf(item: RepositoryItem): Version[] {
-    return histories[item.id] ?? [{ version: 1, date: item.updatedAt, uploader: item.updatedBy, changeNote: "Initial upload." }];
+    return (
+      histories[item.id] ?? [
+        {
+          version: 1,
+          date: item.updatedAt,
+          uploader: item.updatedBy,
+          changeNote: "Initial upload.",
+        },
+      ]
+    );
   }
 
-  const textOf = async (file: File) => (/\.txt$/i.test(file.name) ? await file.text() : undefined);
+  const textOf = async (file: File) =>
+    /\.txt$/i.test(file.name) ? await file.text() : undefined;
 
-  function push(id: string, entry: Omit<Version, "version" | "date" | "uploader">) {
+  function push(
+    id: string,
+    entry: Omit<Version, "version" | "date" | "uploader">,
+  ) {
     const item = items.find((i) => i.id === id);
     if (!item) return;
     const list = historyOf(item);
     const version = list[0].version + 1;
     const date = formatNow(new Date());
-    setHistories((all) => ({ ...all, [id]: [{ ...entry, version, date, uploader: currentUser.name }, ...list] }));
-    setItems((all) => all.map((i) => (i.id === id ? { ...i, version, sizeBytes: entry.blob?.size ?? i.sizeBytes, updatedAt: date, updatedBy: currentUser.name } : i)));
+    setHistories((all) => ({
+      ...all,
+      [id]: [{ ...entry, version, date, uploader: currentUser.name }, ...list],
+    }));
+    setItems((all) =>
+      all.map((i) =>
+        i.id === id
+          ? {
+              ...i,
+              version,
+              sizeBytes: entry.blob?.size ?? i.sizeBytes,
+              updatedAt: date,
+              updatedBy: currentUser.name,
+            }
+          : i,
+      ),
+    );
   }
 
   async function addVersion(id: string, file: File) {
-    push(id, { changeNote: "Uploaded a new version.", content: await textOf(file), blob: file });
+    push(id, {
+      changeNote: "Uploaded a new version.",
+      content: await textOf(file),
+      blob: file,
+    });
   }
 
   function restoreVersion(id: string, version: number) {
     const item = items.find((i) => i.id === id);
     const old = item && historyOf(item).find((v) => v.version === version);
-    if (old) push(id, { changeNote: `Restored v${version}.`, content: old.content, blob: old.blob });
+    if (old)
+      push(id, {
+        changeNote: `Restored v${version}.`,
+        content: old.content,
+        blob: old.blob,
+      });
   }
 
   function addFile(file: File, parentId: string | null, repo: string) {
@@ -78,7 +135,19 @@ export function WorkshopItemsProvider({ children }: { children: React.ReactNode 
 
     setItems((current) => [...current, item]);
     void textOf(file).then((content) =>
-      setHistories((all) => ({ ...all, [item.id]: [{ version: 1, date: item.updatedAt, uploader: item.updatedBy, changeNote: "Initial upload.", content, blob: file }] })),
+      setHistories((all) => ({
+        ...all,
+        [item.id]: [
+          {
+            version: 1,
+            date: item.updatedAt,
+            uploader: item.updatedBy,
+            changeNote: "Initial upload.",
+            content,
+            blob: file,
+          },
+        ],
+      })),
     );
   }
 
@@ -102,9 +171,13 @@ export function WorkshopItemsProvider({ children }: { children: React.ReactNode 
     setItems((current) =>
       current.map((item) =>
         item.id === id
-          ? { ...item, name, type: item.type === "Folder" ? "Folder" : fileTypeOf(name) }
-          : item
-      )
+          ? {
+              ...item,
+              name,
+              type: item.type === "Folder" ? "Folder" : fileTypeOf(name),
+            }
+          : item,
+      ),
     );
   }
 
@@ -118,7 +191,19 @@ export function WorkshopItemsProvider({ children }: { children: React.ReactNode 
   const files = visible.filter((item) => item.type !== "Folder");
 
   return (
-    <WorkshopItemsContext value={{ historyOf, addVersion, restoreVersion, items: visible, files, addFile, addFolder, renameItem, deleteItem }}>
+    <WorkshopItemsContext
+      value={{
+        historyOf,
+        addVersion,
+        restoreVersion,
+        items: visible,
+        files,
+        addFile,
+        addFolder,
+        renameItem,
+        deleteItem,
+      }}
+    >
       {children}
     </WorkshopItemsContext>
   );
@@ -126,6 +211,9 @@ export function WorkshopItemsProvider({ children }: { children: React.ReactNode 
 
 export function useWorkshopItems() {
   const context = useContext(WorkshopItemsContext);
-  if (!context) throw new Error("useWorkshopItems must be used inside WorkshopItemsProvider");
+  if (!context)
+    throw new Error(
+      "useWorkshopItems must be used inside WorkshopItemsProvider",
+    );
   return context;
 }

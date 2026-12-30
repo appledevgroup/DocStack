@@ -5,7 +5,7 @@ fi
 
 cd frontend
 if command -v bun >/dev/null 2>&1; then
-  bun run build
+  bunx lint-staged && bun run build
 else
-  npm run build
+  npx lint-staged && npm run build
 fi

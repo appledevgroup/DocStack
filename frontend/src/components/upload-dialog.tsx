@@ -1,51 +1,49 @@
-"use client"
+"use client";
 
-import * as React from "react"
+import type {
+  UploadAdapter,
+  Uploader,
+  UploadItem as UploadItemData,
+  ValidationOptions,
+} from "@uploadcn/core";
 import {
-  type UploadAdapter,
-  type Uploader,
-  type UploadItem as UploadItemData,
-  type ValidationOptions,
-} from "@uploadcn/core"
-import {
+  type UploadRootProps,
   useUploadContext,
   useUploadProgress,
   useUploadSelector,
-  type UploadRootProps,
-} from "@uploadcn/react"
-import { cn } from "cn"
+} from "@uploadcn/react";
+import { cn } from "cn";
+import { UploadIcon } from "lucide-react";
+import * as React from "react";
 import {
   NativeButton,
-  UploadModal,
-  UploadModalDescription,
-  UploadModalFooter,
-  UploadModalHeader,
-  UploadModalTitle,
   Upload,
   UploadDropzone,
   UploadDropzoneDescription,
   UploadDropzoneHeader,
   UploadDropzoneMedia,
   UploadDropzoneTitle,
+  UploadModal,
+  UploadModalDescription,
+  UploadModalFooter,
+  UploadModalHeader,
+  UploadModalTitle,
   UploadQueue,
   UploadSummary,
-} from "@/components/ui/upload"
-import { UploadIcon } from "lucide-react"
+} from "@/components/ui/upload";
 
-interface UploadDialogProps<TResult> extends Pick<
-  ValidationOptions,
-  "accept" | "maxSize" | "maxFiles"
-> {
-  adapter?: UploadAdapter<TResult>
+interface UploadDialogProps<TResult>
+  extends Pick<ValidationOptions, "accept" | "maxSize" | "maxFiles"> {
+  adapter?: UploadAdapter<TResult>;
   /** Use an uploader you created with `useUploader` instead of options. */
-  uploader?: Uploader<TResult>
-  title?: string
-  description?: string
+  uploader?: Uploader<TResult>;
+  title?: string;
+  description?: string;
   /** The trigger button's label. Default `"Upload files"`. */
-  label?: React.ReactNode
+  label?: React.ReactNode;
   /** Called with the uploaded items when the user clicks Done. */
-  onDone?: (items: UploadItemData<TResult>[]) => void
-  className?: string
+  onDone?: (items: UploadItemData<TResult>[]) => void;
+  className?: string;
 }
 
 /**
@@ -62,7 +60,7 @@ function UploadDialog<TResult = unknown>({
   className,
   ...options
 }: UploadDialogProps<TResult>) {
-  const [open, setOpen] = React.useState(false)
+  const [open, setOpen] = React.useState(false);
   return (
     <Upload
       {...((uploader
@@ -95,7 +93,7 @@ function UploadDialog<TResult = unknown>({
         />
       </UploadModal>
     </Upload>
-  )
+  );
 }
 
 function DialogBody() {
@@ -104,8 +102,7 @@ function DialogBody() {
       <UploadDropzone size="sm" className="py-8">
         <UploadDropzoneHeader>
           <UploadDropzoneMedia variant="icon">
-            <UploadIcon
-            />
+            <UploadIcon />
           </UploadDropzoneMedia>
           <UploadDropzoneTitle>
             Drop files or click to browse
@@ -121,31 +118,31 @@ function DialogBody() {
         className="max-h-64 overflow-y-auto"
       />
     </div>
-  )
+  );
 }
 
 function DialogActions({
   onClose,
   onDone,
 }: {
-  onClose: () => void
-  onDone?: (items: UploadItemData[]) => void
+  onClose: () => void;
+  onDone?: (items: UploadItemData[]) => void;
 }) {
-  const { uploader } = useUploadContext()
-  const summary = useUploadProgress(uploader)
+  const { uploader } = useUploadContext();
+  const summary = useUploadProgress(uploader);
   const idle = useUploadSelector(
     uploader,
-    (state) => state.items.filter((item) => item.status === "idle").length
-  )
-  const finished = summary.total > 0 && idle === 0 && !summary.isUploading
+    (state) => state.items.filter((item) => item.status === "idle").length,
+  );
+  const finished = summary.total > 0 && idle === 0 && !summary.isUploading;
 
   const done = () => {
     onDone?.(
-      uploader.getState().items.filter((item) => item.status === "success")
-    )
-    uploader.clearCompleted()
-    onClose()
-  }
+      uploader.getState().items.filter((item) => item.status === "success"),
+    );
+    uploader.clearCompleted();
+    onClose();
+  };
 
   return (
     <UploadModalFooter className="items-center sm:justify-between">
@@ -172,7 +169,7 @@ function DialogActions({
         )}
       </div>
     </UploadModalFooter>
-  )
+  );
 }
 
-export { UploadDialog, type UploadDialogProps }
+export { UploadDialog, type UploadDialogProps };

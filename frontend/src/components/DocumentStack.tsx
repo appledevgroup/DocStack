@@ -1,8 +1,16 @@
 /** Decorative stack of document sheets for the dashboard hero. */
 export default function DocumentStack() {
   return (
-    <div aria-hidden="true" className="doc-stack flex h-64 w-72 select-none items-center justify-center">
-      <svg className="h-48 w-52 overflow-visible" viewBox="0 0 220 200" fill="none">
+    <div
+      aria-hidden="true"
+      className="doc-stack flex h-64 w-72 items-center justify-center select-none"
+    >
+      <svg
+        aria-hidden="true"
+        className="h-48 w-52 overflow-visible"
+        viewBox="0 0 220 200"
+        fill="none"
+      >
         <defs>
           <linearGradient id="doc-stack-front" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
@@ -47,11 +55,51 @@ export default function DocumentStack() {
             strokeOpacity="0.55"
             strokeWidth="1.25"
           />
-          <rect x="30" y="72" width="54" height="7" rx="3.5" fill="#6941A5" fillOpacity="0.75" />
-          <rect x="30" y="94" width="96" height="5" rx="2.5" fill="#6941A5" fillOpacity="0.25" />
-          <rect x="30" y="109" width="84" height="5" rx="2.5" fill="#6941A5" fillOpacity="0.2" />
-          <rect x="30" y="124" width="96" height="5" rx="2.5" fill="#6941A5" fillOpacity="0.2" />
-          <rect x="30" y="139" width="68" height="5" rx="2.5" fill="#6941A5" fillOpacity="0.18" />
+          <rect
+            x="30"
+            y="72"
+            width="54"
+            height="7"
+            rx="3.5"
+            fill="#6941A5"
+            fillOpacity="0.75"
+          />
+          <rect
+            x="30"
+            y="94"
+            width="96"
+            height="5"
+            rx="2.5"
+            fill="#6941A5"
+            fillOpacity="0.25"
+          />
+          <rect
+            x="30"
+            y="109"
+            width="84"
+            height="5"
+            rx="2.5"
+            fill="#6941A5"
+            fillOpacity="0.2"
+          />
+          <rect
+            x="30"
+            y="124"
+            width="96"
+            height="5"
+            rx="2.5"
+            fill="#6941A5"
+            fillOpacity="0.2"
+          />
+          <rect
+            x="30"
+            y="139"
+            width="68"
+            height="5"
+            rx="2.5"
+            fill="#6941A5"
+            fillOpacity="0.18"
+          />
         </g>
       </svg>
     </div>

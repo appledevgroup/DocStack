@@ -1,6 +1,7 @@
 // Mock data for the dashboard until it is wired to the backend.
-import { files, type RepositoryItem } from "./workshop";
+
 import { versions } from "../components/VersionHistory";
+import { files, type RepositoryItem } from "./workshop";
 
 export const currentUser = {
   name: "Alex",
@@ -24,7 +25,9 @@ const initialFileIds = new Set(files.map((file) => file.id));
 
 export function getRepositories(workshopFiles: RepositoryItem[]): Repository[] {
   // New uploads are added to the end of the list.
-  const latestUpload = workshopFiles.filter((file) => !initialFileIds.has(file.id)).at(-1);
+  const latestUpload = workshopFiles
+    .filter((file) => !initialFileIds.has(file.id))
+    .at(-1);
 
   return [
     {
@@ -63,7 +66,9 @@ export type SearchDocument = {
   path?: string;
 };
 
-export function getDocuments(workshopFiles: RepositoryItem[]): SearchDocument[] {
+export function getDocuments(
+  workshopFiles: RepositoryItem[],
+): SearchDocument[] {
   return workshopFiles.map((file) => ({
     id: file.id,
     name: file.name,
@@ -78,9 +83,9 @@ const eventProposal = files.find((file) => file.name === "Event Proposal.txt");
 export const featuredDocument = {
   name: "Event Proposal",
   version:
-    versions.find((version) => version.current)?.version
-      ?? eventProposal?.version
-      ?? 1,
+    versions.find((version) => version.current)?.version ??
+    eventProposal?.version ??
+    1,
   path: eventProposal?.path,
 };
 
@@ -119,7 +124,22 @@ export const recentActivity: Activity[] = [
 ];
 
 export const notifications = [
-  { id: "n1", title: "Event Proposal.txt updated to v2", time: "Today, 4:17 PM", read: false },
-  { id: "n2", title: "Agenda.pdf added to Workshop", time: "Today, 11:06 AM", read: false },
-  { id: "n3", title: "Jordan joined as Editor", time: "Yesterday, 6:15 PM", read: true },
+  {
+    id: "n1",
+    title: "Event Proposal.txt updated to v2",
+    time: "Today, 4:17 PM",
+    read: false,
+  },
+  {
+    id: "n2",
+    title: "Agenda.pdf added to Workshop",
+    time: "Today, 11:06 AM",
+    read: false,
+  },
+  {
+    id: "n3",
+    title: "Jordan joined as Editor",
+    time: "Yesterday, 6:15 PM",
+    read: true,
+  },
 ];

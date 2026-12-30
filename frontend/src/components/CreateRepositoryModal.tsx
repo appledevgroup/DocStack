@@ -1,8 +1,8 @@
 import { useId, useRef, useState } from "react";
-import { Field, FieldError, FieldGroup, FieldLabel } from "./ui/field";
-import { Input } from "./ui/input";
 import { slugOf } from "../data/RepositoriesContext";
 import Modal from "./Modal";
+import { Field, FieldError, FieldGroup, FieldLabel } from "./ui/field";
+import { Input } from "./ui/input";
 
 type CreateRepositoryModalProps = {
   workspaceName: string;
@@ -29,10 +29,16 @@ export default function CreateRepositoryModal({
   function handleSubmit() {
     const trimmed = name.trim();
     // Compare slugs, not names: "Meeting-Notes" would get the same URL as "Meeting Notes".
-    const taken = existingNames.some((existing) => slugOf(existing) === slugOf(trimmed));
+    const taken = existingNames.some(
+      (existing) => slugOf(existing) === slugOf(trimmed),
+    );
 
     if (!trimmed || taken) {
-      setError(trimmed ? "A repository with this name or a very similar one already exists." : "Please enter a name.");
+      setError(
+        trimmed
+          ? "A repository with this name or a very similar one already exists."
+          : "Please enter a name.",
+      );
       nameRef.current?.focus();
       return;
     }
@@ -49,9 +55,7 @@ export default function CreateRepositoryModal({
     >
       <FieldGroup>
         <Field data-invalid={Boolean(error)}>
-          <FieldLabel htmlFor={nameId}>
-            Repository name
-          </FieldLabel>
+          <FieldLabel htmlFor={nameId}>Repository name</FieldLabel>
           <Input
             ref={nameRef}
             id={nameId}
@@ -70,9 +74,7 @@ export default function CreateRepositoryModal({
         </Field>
 
         <Field>
-          <FieldLabel htmlFor={descriptionId}>
-            Short description
-          </FieldLabel>
+          <FieldLabel htmlFor={descriptionId}>Short description</FieldLabel>
           <Input
             id={descriptionId}
             type="text"

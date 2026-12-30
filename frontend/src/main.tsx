@@ -11,12 +11,12 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <WorkspaceProvider>
-      <WorkshopItemsProvider>
-        <RepositoriesProvider>
-          <App />
-        </RepositoriesProvider>
-      </WorkshopItemsProvider>
-    </WorkspaceProvider>
+        <WorkshopItemsProvider>
+          <RepositoriesProvider>
+            <App />
+          </RepositoriesProvider>
+        </WorkshopItemsProvider>
+      </WorkspaceProvider>
     </BrowserRouter>
   </StrictMode>,
 );

@@ -1,3 +1,14 @@
+import {
+  BookMarkedIcon,
+  ChartLineIcon,
+  HouseIcon,
+  LayersIcon,
+  type LucideIcon,
+  SettingsIcon,
+  UsersIcon,
+} from "lucide-react";
+import { useEffect } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Sidebar,
@@ -14,24 +25,13 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import Dropdown from "./Dropdown";
+import { currentUser } from "../data/dashboard";
 import { roleLabels } from "../data/team";
 import { useWorkspace } from "../data/WorkspaceContext";
-import { useEffect } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
-import Status from "./Status";
-import {
-  BookMarkedIcon,
-  ChartLineIcon,
-  HouseIcon,
-  LayersIcon,
-  SettingsIcon,
-  UsersIcon,
-  type LucideIcon,
-} from "lucide-react";
+import Dropdown from "./Dropdown";
 import GlobalSearch from "./GlobalSearch";
 import NotificationsMenu from "./NotificationsMenu";
-import { currentUser } from "../data/dashboard";
+import Status from "./Status";
 
 type NavItem = {
   label: string;
@@ -66,7 +66,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b bg-background/85 px-4 backdrop-blur md:px-8">
           <div className="flex max-w-md flex-1 items-center gap-3">
-            <SidebarTrigger aria-label="Open navigation menu" aria-haspopup="dialog" className="md:hidden" />
+            <SidebarTrigger
+              aria-label="Open navigation menu"
+              aria-haspopup="dialog"
+              className="md:hidden"
+            />
             <GlobalSearch workspaceName={current.name} />
           </div>
 
@@ -78,7 +82,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <Status loading={preview === "loading"} error={preview === "error" ? "Could not load this page. Check your connection." : undefined} onRetry={() => setParams({})}>
+        <Status
+          loading={preview === "loading"}
+          error={
+            preview === "error"
+              ? "Could not load this page. Check your connection."
+              : undefined
+          }
+          onRetry={() => setParams({})}
+        >
           {children}
         </Status>
       </div>
@@ -91,7 +103,7 @@ function AppSidebar() {
   const { setOpenMobile } = useSidebar();
   const { pathname } = useLocation();
 
-  // Close the mobile menu whenever the route changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname closes the mobile menu whenever the route changes.
   useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
 
   return (
@@ -104,8 +116,16 @@ function AppSidebar() {
             <span className="font-display text-base">DocStack</span>
           </div>
         </div>
-        <Dropdown label="Switch workspace" value={current.id} onChange={select}
-          options={workspaces.map((w) => ({ value: w.id, label: w.name, hint: roleLabels[w.role] }))} />
+        <Dropdown
+          label="Switch workspace"
+          value={current.id}
+          onChange={select}
+          options={workspaces.map((w) => ({
+            value: w.id,
+            label: w.name,
+            hint: roleLabels[w.role],
+          }))}
+        />
       </SidebarHeader>
       <SidebarSeparator className="mx-0" />
 
@@ -150,7 +170,12 @@ function NavMenu({ items, pathname }: { items: NavItem[]; pathname: string }) {
         return (
           <SidebarMenuItem key={item.label}>
             <SidebarMenuButton
-              render={<Link to={item.to} aria-current={isActive ? "page" : undefined} />}
+              render={
+                <Link
+                  to={item.to}
+                  aria-current={isActive ? "page" : undefined}
+                />
+              }
               isActive={isActive}
             >
               {content}
