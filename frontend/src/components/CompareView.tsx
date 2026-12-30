@@ -57,6 +57,7 @@ export default function CompareView({
         </TableHeader>
         <TableBody>
           {diffLines(from.content, to.content).map((row, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: diff rows are static and have no other id.
             <TableRow key={index}>
               <TableCell className={cell}>
                 {row.same || row.left === undefined ? (

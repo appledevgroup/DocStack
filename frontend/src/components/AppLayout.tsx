@@ -103,7 +103,7 @@ function AppSidebar() {
   const { setOpenMobile } = useSidebar();
   const { pathname } = useLocation();
 
-  // Close the mobile menu whenever the route changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname closes the mobile menu whenever the route changes.
   useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
 
   return (

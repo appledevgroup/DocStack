@@ -6,6 +6,7 @@ export default function DocumentStack() {
       className="doc-stack flex h-64 w-72 items-center justify-center select-none"
     >
       <svg
+        aria-hidden="true"
         className="h-48 w-52 overflow-visible"
         viewBox="0 0 220 200"
         fill="none"

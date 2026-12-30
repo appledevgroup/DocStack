@@ -690,6 +690,7 @@ function RowMenu({
     element.style.left = `${Math.max(MENU_MARGIN, Math.min(menu.left, maxLeft))}px`;
   }, [menu]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: onClose only clears the menu, so a stale copy is fine.
   useEffect(() => {
     // Focusing an action can highlight it, so with a mouse focus the menu itself.
     // The arrow keys then move into the actions.
@@ -718,7 +719,6 @@ function RowMenu({
       window.removeEventListener("resize", onClose);
       window.removeEventListener("scroll", onClose, true);
     };
-    // onClose only clears the menu, so a stale copy is fine.
   }, [menu]);
 
   const itemClass =
