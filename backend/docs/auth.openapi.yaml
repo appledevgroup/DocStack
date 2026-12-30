@@ -211,10 +211,11 @@ components:
     OriginHeader:
       name: Origin
       in: header
-      required: true
+      required: false
       description: |
         Must exactly match the backend FRONTEND_ORIGIN configuration.
-        Browsers supply this header automatically for applicable requests.
+        Browsers supply this header automatically and do not let scripts set it,
+        so it is optional here.
         Postman and other manual API clients must provide it explicitly.
       schema:
         type: string
