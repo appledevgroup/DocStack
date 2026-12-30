@@ -19,6 +19,15 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import { ConfirmModal, NameModal } from "../components/Modal";
 import UploadModal from "../components/UploadModal";
+import { Button } from "../components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../components/ui/empty";
 import { useRepositories } from "../data/RepositoriesContext";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
 import { useWorkspace } from "../data/WorkspaceContext";
@@ -354,14 +363,10 @@ function RepositoryContents({
             message={`Upload your first document to start tracking versions in ${locationLabel}.`}
             action={
               canEdit && (
-                <button
-                  type="button"
-                  onClick={() => setUploadOpen(true)}
-                  className={buttonPrimary}
-                >
-                  <FileUpIcon className="size-[18px]" />
+                <Button type="button" onClick={() => setUploadOpen(true)}>
+                  <FileUpIcon />
                   Upload a file
-                </button>
+                </Button>
               )
             }
           />
@@ -371,13 +376,9 @@ function RepositoryContents({
             title={`No matching files in ${locationName}`}
             message="Try a different name or reset the filters."
             action={
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="rounded-full border border-primary-border bg-primary-container px-5 py-2 text-label text-on-primary-container"
-              >
+              <Button type="button" variant="outline" onClick={clearFilters}>
                 Clear search
-              </button>
+              </Button>
             }
           />
         ) : (
@@ -772,13 +773,17 @@ function EmptyState({
   action: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-outline bg-surface p-10 text-center">
-      <Icon className="size-[36px] text-on-surface-muted" />
-      <h2 className="font-body text-lg font-semibold text-on-surface">
-        {title}
-      </h2>
-      <p className="max-w-md text-body text-on-surface-muted">{message}</p>
-      <div className="mt-2">{action}</div>
-    </div>
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>
+          <h2>{title}</h2>
+        </EmptyTitle>
+        <EmptyDescription>{message}</EmptyDescription>
+      </EmptyHeader>
+      {action && <EmptyContent>{action}</EmptyContent>}
+    </Empty>
   );
 }
