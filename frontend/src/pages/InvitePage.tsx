@@ -1,5 +1,6 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
+import { Button } from "../components/ui/button";
 import { useWorkspace } from "../data/WorkspaceContext";
 
 export default function InvitePage() {
@@ -11,25 +12,24 @@ export default function InvitePage() {
   return (
     <AppLayout>
       <main className="mx-auto flex max-w-md flex-col items-start gap-4 px-4 py-16">
-        <h1 className="font-display text-headline">
+        <h1 className="font-display text-2xl">
           {valid ? "You’re invited" : "Invitation link is invalid"}
         </h1>
-        <p className="text-body text-on-surface-muted">
+        <p className="text-sm text-muted-foreground">
           {valid
             ? "Accept to join this workspace as an editor."
             : "Ask the workspace owner to send a new invitation."}
         </p>
         {valid && (
-          <button
+          <Button
             type="button"
-            className="rounded-full bg-primary px-5 py-2.5 text-label text-on-primary"
             onClick={() => {
               add("Invited Workspace", "EDITOR");
               navigate("/");
             }}
           >
             Accept invitation
-          </button>
+          </Button>
         )}
       </main>
     </AppLayout>
