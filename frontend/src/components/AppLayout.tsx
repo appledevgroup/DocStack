@@ -4,6 +4,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupContent,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -20,8 +21,8 @@ import { useEffect } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import Status from "./Status";
 import {
+  BookMarkedIcon,
   ChartLineIcon,
-  FolderIcon,
   HouseIcon,
   LayersIcon,
   SettingsIcon,
@@ -40,7 +41,7 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   { label: "Overview", icon: HouseIcon, to: "/" },
-  { label: "Repositories", icon: FolderIcon, to: "/repositories" },
+  { label: "Repositories", icon: BookMarkedIcon, to: "/repositories" },
   { label: "Activity", icon: ChartLineIcon, to: "/activity" },
 ];
 
@@ -98,13 +99,10 @@ function AppSidebar() {
       <SidebarHeader>
         <div className="flex items-center gap-2">
           <SidebarTrigger aria-label="Close navigation" className="md:hidden" />
-          <Link
-            to="/"
-            className="flex items-center gap-2 rounded-md p-2 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
-          >
-            <LayersIcon className="size-5 text-primary" />
-            <span className="font-display text-lg">DocStack</span>
-          </Link>
+          <div className="flex items-center gap-2 p-2">
+            <LayersIcon className="size-4" aria-hidden="true" />
+            <span className="font-display text-base">DocStack</span>
+          </div>
         </div>
         <Dropdown label="Switch workspace" value={current.id} onChange={select}
           options={workspaces.map((w) => ({ value: w.id, label: w.name, hint: roleLabels[w.role] }))} />
@@ -114,7 +112,9 @@ function AppSidebar() {
       <SidebarContent>
         <nav aria-label="Primary">
           <SidebarGroup>
-            <NavMenu items={navItems} pathname={pathname} />
+            <SidebarGroupContent>
+              <NavMenu items={navItems} pathname={pathname} />
+            </SidebarGroupContent>
           </SidebarGroup>
         </nav>
       </SidebarContent>
