@@ -7,6 +7,7 @@ import {
   FileTextIcon,
   FileTypeIcon,
   FileUpIcon,
+  BookMarkedIcon,
   FolderIcon,
   FolderOpenIcon,
   FolderPlusIcon,
@@ -17,7 +18,7 @@ import {
   Trash2Icon,
   type LucideIcon,
 } from "lucide-react";
-import Modal, { NameModal } from "../components/Modal";
+import { ConfirmModal, NameModal } from "../components/Modal";
 import UploadModal from "../components/UploadModal";
 import {
   formatSize,
@@ -209,7 +210,7 @@ function RepositoryContents({ repository }: { repository: { name: string; descri
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between md:max-lg:flex-col md:max-lg:items-start">
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex items-center gap-3">
-              {currentFolder ? <FolderOpenIcon fill="currentColor" fillOpacity={0.2} className="size-[28px] text-primary" /> : <FolderIcon fill="currentColor" fillOpacity={0.2} className="size-[28px] text-primary" />}
+              {currentFolder ? <FolderOpenIcon fill="currentColor" fillOpacity={0.2} className="size-[28px] text-primary" /> : <BookMarkedIcon className="size-[28px] text-primary" />}
               <h1 className="truncate font-display text-[28px] leading-9 text-on-canvas">{locationName}</h1>
             </div>
             <p className="text-body text-on-surface-muted">
@@ -263,7 +264,7 @@ function RepositoryContents({ repository }: { repository: { name: string; descri
 
         {folderItems.length === 0 ? (
           <EmptyState
-            icon={FolderOpenIcon}
+            icon={currentFolder ? FolderOpenIcon : BookMarkedIcon}
             title={currentFolder ? "This folder is empty" : "This repository is empty"}
             message={`Upload your first document to start tracking versions in ${locationLabel}.`}
             action={canEdit &&
@@ -365,22 +366,19 @@ function RepositoryContents({ repository }: { repository: { name: string; descri
       )}
 
       {dialog?.kind === "delete" && (
-        <Modal
+        <ConfirmModal
           title={dialog.item.type === "Folder" ? "Delete folder?" : "Delete file?"}
-          submitLabel="Delete"
-          danger
-          onSubmit={() => handleDelete(dialog.item)}
+          description={deleteMessage(dialog.item, idsWithContents(items, dialog.item.id).size - 1)}
+          confirmLabel="Delete"
+          onConfirm={() => handleDelete(dialog.item)}
           onClose={() => setDialog(null)}
-        >
-          <p className="text-body text-on-surface-muted [overflow-wrap:anywhere]">
-            {deleteMessage(dialog.item, idsWithContents(items, dialog.item.id).size - 1)}
-          </p>
-        </Modal>
+        />
       )}
 
       {uploadOpen && (
         <UploadModal
           locationLabel={locationLabel}
+          inFolder={Boolean(currentFolder)}
           onClose={() => setUploadOpen(false)}
           onUpload={handleUpload}
         />

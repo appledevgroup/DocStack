@@ -2,15 +2,16 @@ import { mockAdapter } from "@uploadcn/core";
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
-import { Card } from "./ui/card";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "./ui/dialog";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemFooter, ItemMedia, ItemTitle } from "./ui/item";
 import { Progress, ProgressLabel, ProgressValue } from "./ui/progress";
 import {
-  Upload, UploadDropzone, UploadDropzoneDescription, UploadDropzoneTitle,
+  Upload, UploadDropzone, UploadDropzoneDescription, UploadDropzoneHeader, UploadDropzoneMedia, UploadDropzoneTitle,
 } from "./ui/upload";
 import {
+  BookMarkedIcon,
   CheckIcon,
   CircleAlertIcon,
   CircleCheckIcon,
@@ -28,6 +29,8 @@ import { formatSize } from "../data/workshop";
 
 type UploadModalProps = {
   locationLabel: string;
+  /** Whether the destination is a folder rather than the top of a repository. */
+  inFolder: boolean;
   onClose: () => void;
   onUpload: (file: File) => void;
 };
@@ -46,6 +49,7 @@ function getFileIcon(file: File): LucideIcon {
 
 export default function UploadModal({
   locationLabel,
+  inFolder,
   onClose,
   onUpload,
 }: UploadModalProps) {
@@ -136,13 +140,15 @@ export default function UploadModal({
           <DialogDescription>Add a document to your repository.</DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center gap-3 rounded-lg border bg-muted/40 p-3">
-          <FolderOpenIcon className="size-5 shrink-0 text-primary" aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">Upload destination</p>
-            <p className="font-medium [overflow-wrap:anywhere]">{locationLabel}</p>
-          </div>
-        </div>
+        <Item variant="muted">
+          <ItemMedia variant="icon">
+            {inFolder ? <FolderOpenIcon /> : <BookMarkedIcon />}
+          </ItemMedia>
+          <ItemContent className="min-w-0 [overflow-wrap:anywhere]">
+            <ItemTitle>{locationLabel}</ItemTitle>
+            <ItemDescription>Upload destination</ItemDescription>
+          </ItemContent>
+        </Item>
 
         {phase === "idle" && (
           <Upload
@@ -159,7 +165,6 @@ export default function UploadModal({
             onReject={() => setError("Unable to select this file. Please try another.")}
           >
             <UploadDropzone
-              className="border-primary/40 bg-primary/5 hover:bg-primary/10"
               onDropCapture={(event) => {
                 // Single-file mode would silently keep the first of several files.
                 if (event.dataTransfer.files.length > 1) {
@@ -170,36 +175,42 @@ export default function UploadModal({
                 }
               }}
             >
-              <CloudUploadIcon className="size-9 text-primary" aria-hidden="true" />
-              <UploadDropzoneTitle>Drag and drop a file here</UploadDropzoneTitle>
-              <UploadDropzoneDescription>
-                Or <span className="font-medium text-primary">browse files</span> on your device
-              </UploadDropzoneDescription>
+              <UploadDropzoneHeader>
+                <UploadDropzoneMedia variant="icon">
+                  <CloudUploadIcon />
+                </UploadDropzoneMedia>
+                <UploadDropzoneTitle>Drag and drop a file here</UploadDropzoneTitle>
+                <UploadDropzoneDescription>Or browse files on your device</UploadDropzoneDescription>
+              </UploadDropzoneHeader>
             </UploadDropzone>
           </Upload>
         )}
 
         {file && (
-          <Card size="sm" className="px-3">
-            <div className="flex items-center gap-3">
-              <FileIcon className="size-5 shrink-0 text-primary" aria-hidden="true" />
-              <div className="min-w-0 flex-1" aria-live="polite">
-                <p className="font-medium [overflow-wrap:anywhere]">{file.name}</p>
-                <p className="text-xs text-muted-foreground">{formatSize(file.size)}</p>
-              </div>
-              {phase === "idle" && (
+          <Item variant="outline">
+            <ItemMedia variant="icon">
+              <FileIcon />
+            </ItemMedia>
+            <ItemContent className="min-w-0 [overflow-wrap:anywhere]" aria-live="polite">
+              <ItemTitle>{file.name}</ItemTitle>
+              <ItemDescription>{formatSize(file.size)}</ItemDescription>
+            </ItemContent>
+            {phase === "idle" && (
+              <ItemActions>
                 <Button variant="ghost" size="icon" aria-label="Remove selected file" onClick={reset}>
                   <XIcon />
                 </Button>
-              )}
-            </div>
-            {uploading && (
-              <Progress value={progress}>
-                <ProgressLabel>Uploading…</ProgressLabel>
-                <ProgressValue />
-              </Progress>
+              </ItemActions>
             )}
-          </Card>
+            {uploading && (
+              <ItemFooter>
+                <Progress value={progress} className="w-full">
+                  <ProgressLabel>Uploading…</ProgressLabel>
+                  <ProgressValue />
+                </Progress>
+              </ItemFooter>
+            )}
+          </Item>
         )}
 
         {error && (
@@ -209,7 +220,7 @@ export default function UploadModal({
           </Alert>
         )}
         {completed && (
-          <Alert role="status" className="border-primary/30 bg-primary/5 text-primary">
+          <Alert role="status">
             <CircleCheckIcon aria-hidden="true" />
             <AlertTitle>File uploaded successfully</AlertTitle>
             <AlertDescription>Your file has been added to the repository.</AlertDescription>
@@ -221,7 +232,7 @@ export default function UploadModal({
             {completed ? "Upload another" : uploading ? "Cancel upload" : "Cancel"}
           </Button>
           <Button disabled={uploading} onClick={completed ? handleClose : handleUpload}>
-            {completed ? <CheckIcon /> : <FileUpIcon />}
+            {completed ? <CheckIcon data-icon="inline-start" /> : <FileUpIcon data-icon="inline-start" />}
             {completed ? "Done" : uploading ? "Uploading…" : "Upload file"}
           </Button>
         </DialogFooter>

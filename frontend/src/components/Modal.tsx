@@ -3,13 +3,16 @@ import { Field, FieldError, FieldLabel } from "./ui/field";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import {
-  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "./ui/alert-dialog";
+import {
+  Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from "./ui/dialog";
 
 type ModalProps = {
   title: string;
   submitLabel: string;
-  danger?: boolean;
   onSubmit: () => void;
   onClose: () => void;
   children: React.ReactNode;
@@ -19,7 +22,6 @@ type ModalProps = {
 export default function Modal({
   title,
   submitLabel,
-  danger = false,
   onSubmit,
   onClose,
   children,
@@ -28,30 +30,54 @@ export default function Modal({
     <Dialog open disablePointerDismissal onOpenChange={(open) => {
       if (!open) onClose();
     }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <form
-            className="flex flex-col gap-4"
-            noValidate
-            onSubmit={(event) => {
+          className="flex flex-col gap-4"
+          noValidate
+          onSubmit={(event) => {
             event.preventDefault();
             onSubmit();
-    }}
-    >
+          }}
+        >
           <DialogHeader className="pr-8">
             <DialogTitle className="[overflow-wrap:anywhere]">{title}</DialogTitle>
           </DialogHeader>
           {children}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" variant={danger ? "destructive" : "default"}>
-              {submitLabel}
-            </Button>
+            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <Button type="submit">{submitLabel}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type ConfirmModalProps = {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  onClose: () => void;
+};
+
+/** Asks before doing something destructive, such as deleting a file. */
+export function ConfirmModal({ title, description, confirmLabel, onConfirm, onClose }: ConfirmModalProps) {
+  return (
+    <AlertDialog open onOpenChange={(open) => {
+      if (!open) onClose();
+    }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription className="[overflow-wrap:anywhere]">{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={onConfirm}>{confirmLabel}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

@@ -1,24 +1,39 @@
+import { CircleAlertIcon } from "lucide-react";
 import { Button } from "./ui/button";
-/** Loading and error states. Pass these real request flags once the API is wired up. */
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "./ui/empty";
+import { Spinner } from "./ui/spinner";
 
+/** Loading and error states. Pass these real request flags once the API is wired up. */
 export default function Status({ loading, error, onRetry, children }: { loading?: boolean; error?: string; onRetry?: () => void; children: React.ReactNode }) {
   if (loading)
     return (
-      <div role="status" className="flex flex-1 items-center justify-center gap-3 p-16 text-body text-on-surface-muted">
-        <span aria-hidden="true" className="size-5 animate-spin rounded-full border-2 border-outline border-t-primary motion-reduce:animate-none" />
-        Loading
-      </div>
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Spinner className="motion-reduce:animate-none" />
+          </EmptyMedia>
+          <EmptyTitle>Loading</EmptyTitle>
+        </EmptyHeader>
+      </Empty>
     );
   if (error)
     return (
-      <div role="alert" className="flex flex-1 flex-col items-center gap-3 p-16 text-body">
-        <p className="text-danger">{error}</p>
+      <Empty role="alert">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <CircleAlertIcon />
+          </EmptyMedia>
+          <EmptyTitle>Something went wrong</EmptyTitle>
+          <EmptyDescription>{error}</EmptyDescription>
+        </EmptyHeader>
         {onRetry && (
-          <Button variant="outline" onClick={onRetry}>
-            Try again
-          </Button>
+          <EmptyContent>
+            <Button variant="outline" onClick={onRetry}>
+              Try again
+            </Button>
+          </EmptyContent>
         )}
-      </div>
+      </Empty>
     );
   return children;
 }

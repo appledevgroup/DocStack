@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
-import { Field, FieldError, FieldLabel } from "./ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "./ui/field";
 import { Input } from "./ui/input";
+import { slugOf } from "../data/RepositoriesContext";
 import Modal from "./Modal";
 
 type CreateRepositoryModalProps = {
@@ -27,12 +28,11 @@ export default function CreateRepositoryModal({
 
   function handleSubmit() {
     const trimmed = name.trim();
-    const taken = existingNames.some(
-      (existing) => existing.toLowerCase() === trimmed.toLowerCase()
-    );
+    // Compare slugs, not names: "Meeting-Notes" would get the same URL as "Meeting Notes".
+    const taken = existingNames.some((existing) => slugOf(existing) === slugOf(trimmed));
 
     if (!trimmed || taken) {
-      setError(trimmed ? "A repository with this name already exists." : "Please enter a name.");
+      setError(trimmed ? "A repository with this name or a very similar one already exists." : "Please enter a name.");
       nameRef.current?.focus();
       return;
     }
@@ -47,40 +47,42 @@ export default function CreateRepositoryModal({
       onSubmit={handleSubmit}
       onClose={onClose}
     >
-      <Field data-invalid={Boolean(error)}>
-        <FieldLabel htmlFor={nameId}>
-          Repository name
-        </FieldLabel>
-        <Input
-          ref={nameRef}
-          id={nameId}
-          type="text"
-          value={name}
-          onChange={(event) => {
-            setName(event.target.value);
-            setError("");
-          }}
-          placeholder="e.g., Hackathon 2027"
-          autoComplete="off"
-          aria-invalid={error !== ""}
-          aria-describedby={error ? errorId : undefined}
-        />
-        {error && <FieldError id={errorId}>{error}</FieldError>}
-      </Field>
+      <FieldGroup>
+        <Field data-invalid={Boolean(error)}>
+          <FieldLabel htmlFor={nameId}>
+            Repository name
+          </FieldLabel>
+          <Input
+            ref={nameRef}
+            id={nameId}
+            type="text"
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+              setError("");
+            }}
+            placeholder="e.g., Hackathon 2027"
+            autoComplete="off"
+            aria-invalid={error !== ""}
+            aria-describedby={error ? errorId : undefined}
+          />
+          {error && <FieldError id={errorId}>{error}</FieldError>}
+        </Field>
 
-      <Field>
-        <FieldLabel htmlFor={descriptionId}>
-          Short description
-        </FieldLabel>
-        <Input
-          id={descriptionId}
-          type="text"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          placeholder="What documents live here?"
-          autoComplete="off"
-        />
-      </Field>
+        <Field>
+          <FieldLabel htmlFor={descriptionId}>
+            Short description
+          </FieldLabel>
+          <Input
+            id={descriptionId}
+            type="text"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder="What documents live here?"
+            autoComplete="off"
+          />
+        </Field>
+      </FieldGroup>
     </Modal>
   );
 }

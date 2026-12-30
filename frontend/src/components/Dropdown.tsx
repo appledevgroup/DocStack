@@ -1,7 +1,7 @@
-
-import { //imported select components
+import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -14,27 +14,19 @@ type Props = {
   value: string;
   options: Option[];
   onChange: (value: string) => void;
+  /** Layout only, such as a width. */
   className?: string;
 };
 
-export default function Dropdown({
-  label,
-  value,
-  options,
-  onChange,
-  className = "",
-}: Props) {
+export default function Dropdown({ label, value, options, onChange, className = "w-full" }: Props) {
   const items = options.map((option) => ({
     value: option.value,
     label: (
-      <span>
-        <span className="block text-label">{option.label}</span>
-        {option.hint && (
-          <span className="block text-label-sm text-on-surface-muted">
-            {option.hint}
-          </span>
-        )}
-      </span>
+      <>
+        {/* The menu items never shrink, so a long label needs a limit to leave room for the hint. */}
+        <span className={option.hint ? "max-w-36 truncate" : "truncate"}>{option.label}</span>
+        {option.hint && <span className="text-muted-foreground">{option.hint}</span>}
+      </>
     ),
   }));
 
@@ -43,29 +35,20 @@ export default function Dropdown({
       items={items}
       value={value}
       onValueChange={(nextValue) => {
-        if (typeof nextValue === "string") onChange(nextValue);
+        if (nextValue !== null) onChange(nextValue);
       }}
     >
-      <SelectTrigger
-        aria-label={label}
-        className={`h-auto min-h-12 w-full whitespace-normal rounded-2xl border-outline bg-surface px-3.5 py-2.5 text-left hover:bg-surface-elevated *:data-[slot=select-value]:line-clamp-none ${className}`}
-      >
+      <SelectTrigger aria-label={label} className={className}>
         <SelectValue />
       </SelectTrigger>
-
-      <SelectContent align="start">
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            <span>
-              <span className="block text-label">{option.label}</span>
-              {option.hint && (
-                <span className="block text-label-sm text-on-surface-muted">
-                  {option.hint}
-                </span>
-              )}
-            </span>
-          </SelectItem>
-        ))}
+      <SelectContent>
+        <SelectGroup>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectGroup>
       </SelectContent>
     </Select>
   );

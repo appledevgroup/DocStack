@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import DocumentStack from "../components/DocumentStack";
 import { FileTextIcon, FileTypeIcon } from "lucide-react";
-import RepositoryCard from "../components/RepositoryCard";
+import RepositoryList from "../components/RepositoryList";
 import VersionBadge from "../components/VersionBadge";
 import {
   currentUser,
@@ -86,16 +86,7 @@ export default function HomePage() {
           <h2 id="top-repos-heading" className="font-display text-headline text-on-canvas">
             Top repositories
           </h2>
-          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3 md:max-lg:grid-cols-1">
-            {repositories.slice(0, TOP_REPOSITORY_COUNT).map((repo) => (
-              <RepositoryCard
-                key={repo.name}
-                name={repo.name}
-                fileCount={repo.fileCount}
-                path={repo.path}
-              />
-            ))}
-          </div>
+          <RepositoryList variant="collapsed" repositories={repositories.slice(0, TOP_REPOSITORY_COUNT)} />
         </section>
 
         <section aria-labelledby="recent-activity-heading" className="flex flex-col gap-3">
