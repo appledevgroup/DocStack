@@ -3,7 +3,14 @@ import { Link, useParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import CompareView from "../components/CompareView";
 import Modal from "../components/Modal";
+import { Alert, AlertDescription } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card";
 import { Field, FieldDescription, FieldLabel } from "../components/ui/field";
 import { Textarea } from "../components/ui/textarea";
 import VersionHistory from "../components/VersionHistory";
@@ -14,9 +21,6 @@ import {
 } from "../data/WorkshopItemsContext";
 import { useWorkspace } from "../data/WorkspaceContext";
 import { formatSize } from "../data/workshop";
-
-const button =
-  "rounded-full border border-outline px-4 py-2 text-label hover:bg-surface-elevated disabled:opacity-50";
 
 function ChangeNoteModal({
   fileName,
@@ -37,7 +41,7 @@ function ChangeNoteModal({
       onSubmit={() => onSubmit(note)}
       onClose={onClose}
     >
-      <p className="text-body [overflow-wrap:anywhere]">{fileName}</p>
+      <p className="text-sm [overflow-wrap:anywhere]">{fileName}</p>
       <Field>
         <FieldLabel htmlFor={id}>Change note (optional)</FieldLabel>
         <Textarea
@@ -82,11 +86,12 @@ function FileDetails() {
     .sort((a, b) => a.version - b.version);
 
   function download(entry: Version) {
+    if (!file) return;
     const blob =
       entry.blob ?? new Blob([entry.content ?? ""], { type: "text/plain" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = file!.name;
+    link.download = file.name;
     link.click();
     URL.revokeObjectURL(link.href);
   }
@@ -133,7 +138,7 @@ function FileDetails() {
       <main className="mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col gap-5 px-4 py-8 sm:px-8">
         <Link
           to={`/repositories/${repoId}`}
-          className="text-label text-on-surface-muted hover:text-primary"
+          className="text-sm text-muted-foreground hover:text-primary"
         >
           Back to repository
         </Link>
@@ -141,12 +146,12 @@ function FileDetails() {
           <p>This file is not available in this workspace.</p>
         ) : (
           <>
-            <header className="flex flex-wrap items-center justify-between gap-4 border-b border-outline pb-5">
+            <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-5">
               <div className="min-w-0">
-                <h1 className="font-display text-[28px] [overflow-wrap:anywhere]">
+                <h1 className="font-display text-2xl [overflow-wrap:anywhere]">
                   {file.name}
                 </h1>
-                <p className="text-body text-on-surface-muted">
+                <p className="text-sm text-muted-foreground">
                   {file.type}, {formatSize(file.sizeBytes)}, v{current.version}.
                   Updated {file.updatedAt} by {file.updatedBy}.
                 </p>
@@ -156,7 +161,6 @@ function FileDetails() {
                   <Button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="h-auto rounded-full px-5 py-2.5 text-label"
                   >
                     Upload new version
                   </Button>
@@ -171,70 +175,73 @@ function FileDetails() {
               )}
             </header>
             {error && (
-              <p role="alert" className="text-body text-danger">
-                {error}
-              </p>
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             )}
 
             <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(18rem,1fr)]">
-              <section
+              <Card
+                role="region"
                 aria-label={compared ? "Comparison" : "Preview"}
-                className="min-w-0 rounded-2xl border border-outline bg-surface"
+                className="min-w-0 gap-0 py-0"
               >
-                <div className="flex flex-wrap items-center gap-2 border-b border-outline p-4">
-                  <h2 className="mr-auto text-title">
+                <CardHeader className="flex flex-wrap items-center gap-2 border-b pt-(--card-spacing)">
+                  <CardTitle role="heading" aria-level={2} className="mr-auto">
                     {!compared
                       ? `Version ${selected.version}`
                       : from && to
                         ? `Comparing v${from.version} and v${to.version}`
                         : "Compare versions"}
-                  </h2>
+                  </CardTitle>
                   {!compared && (
-                    <button
+                    <Button
                       type="button"
-                      className={button}
+                      variant="outline"
                       disabled={
                         !selected.blob && selected.content === undefined
                       }
                       onClick={() => download(selected)}
                     >
                       Download
-                    </button>
+                    </Button>
                   )}
                   {!compared && canEdit && selected !== current && (
-                    <button
+                    <Button
                       type="button"
-                      className={button}
+                      variant="outline"
                       onClick={() => {
                         restoreVersion(file.id, selected.version);
                         setChosen(null);
                       }}
                     >
                       Restore as new version
-                    </button>
+                    </Button>
                   )}
-                </div>
-                {compared ? (
-                  from && to ? (
-                    <CompareView from={from} to={to} onDownload={download} />
+                </CardHeader>
+                <CardContent className="px-0">
+                  {compared ? (
+                    from && to ? (
+                      <CompareView from={from} to={to} onDownload={download} />
+                    ) : (
+                      <p className="p-5 text-sm text-muted-foreground">
+                        Select two versions from the version history.
+                      </p>
+                    )
+                  ) : selected.content !== undefined ? (
+                    <pre className="p-5 font-mono text-sm leading-7 [overflow-wrap:anywhere] whitespace-pre-wrap">
+                      {selected.content}
+                    </pre>
                   ) : (
-                    <p className="p-5 text-body text-on-surface-muted">
-                      Select two versions from the version history.
+                    <p className="p-5 text-sm text-muted-foreground">
+                      No preview for this file.{" "}
+                      {selected.blob
+                        ? "Download it to read it."
+                        : "This sample file has no contents to download."}
                     </p>
-                  )
-                ) : selected.content !== undefined ? (
-                  <pre className="p-5 font-mono text-sm leading-7 [overflow-wrap:anywhere] whitespace-pre-wrap">
-                    {selected.content}
-                  </pre>
-                ) : (
-                  <p className="p-5 text-body text-on-surface-muted">
-                    No preview for this file.{" "}
-                    {selected.blob
-                      ? "Download it to read it."
-                      : "This sample file has no contents to download."}
-                  </p>
-                )}
-              </section>
+                  )}
+                </CardContent>
+              </Card>
               <VersionHistory
                 versions={history}
                 selected={compared ?? [selected.version]}

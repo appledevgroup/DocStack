@@ -5,41 +5,18 @@
 @import "@fontsource-variable/instrument-sans";
 @import "@fontsource-variable/source-code-pro";
 
-/*
- * DocStack design tokens. Colours are CSS variables so light and dark themes
- * swap in one place; the theme follows the operating system setting.
- */
+/* Theme colours follow the operating system setting. */
 :root {
-  --ds-canvas: #f6f7fa;
-  --ds-on-canvas: #191b26;
-  --ds-surface: #ffffff;
-  --ds-on-surface: #191b26;
-  --ds-surface-elevated: #eef0f5;
-  --ds-on-surface-muted: #51596b;
-  --ds-outline: #d8dce5;
-  --ds-outline-subtle: #e6e9f0;
-  --ds-primary: #006b59;
-  --ds-on-primary: #ffffff;
-  --ds-primary-container: #ddf6ed;
-  --ds-on-primary-container: #004d40;
-  --ds-primary-border: #a7e3ce;
-  --ds-secondary: #6941a5;
-  --ds-secondary-container: #f0e9ff;
-  --ds-on-secondary-container: #4c2b80;
-  --ds-secondary-border: #d3c0f9;
-  --ds-danger: #b42335;
-  --ds-danger-container: #fdecef;
-
-  /* shadcn/ui tokens. Primary and secondary reuse the DocStack colours. */
+  /* shadcn/ui tokens retain the DocStack primary and secondary colours. */
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: var(--ds-primary);
-  --primary-foreground: var(--ds-on-primary);
-  --secondary: var(--ds-secondary);
+  --primary: #006b59;
+  --primary-foreground: #ffffff;
+  --secondary: #6941a5;
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
@@ -67,36 +44,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ds-canvas: #090810;
-    --ds-on-canvas: #f5f3f8;
-    --ds-surface: #12111b;
-    --ds-on-surface: #f5f3f8;
-    --ds-surface-elevated: #1c1a23;
-    --ds-on-surface-muted: #b8b4c7;
-    --ds-outline: #383543;
-    --ds-outline-subtle: #262331;
-    --ds-primary: #8df5d0;
-    --ds-on-primary: #002117;
-    --ds-primary-container: #132620;
-    --ds-on-primary-container: #8df5d0;
-    --ds-primary-border: #2d5a4b;
-    --ds-secondary: #cda9ff;
-    --ds-secondary-container: #3f1d6b;
-    --ds-on-secondary-container: #eddcff;
-    --ds-secondary-border: #563683;
-    --ds-danger: #ff897d;
-    --ds-danger-container: #410002;
-
-    /* shadcn/ui tokens. Primary and secondary reuse the DocStack colours. */
+    /* shadcn/ui tokens retain the DocStack primary and secondary colours. */
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.205 0 0);
     --card-foreground: oklch(0.985 0 0);
     --popover: oklch(0.205 0 0);
     --popover-foreground: oklch(0.985 0 0);
-    --primary: var(--ds-primary);
-    --primary-foreground: var(--ds-on-primary);
-    --secondary: var(--ds-secondary);
+    --primary: #8df5d0;
+    --primary-foreground: #002117;
+    --secondary: #cda9ff;
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.269 0 0);
     --muted-foreground: oklch(0.708 0 0);
@@ -123,25 +80,8 @@
 }
 
 @theme inline {
-  --color-canvas: var(--ds-canvas);
-  --color-on-canvas: var(--ds-on-canvas);
-  --color-surface: var(--ds-surface);
-  --color-on-surface: var(--ds-on-surface);
-  --color-surface-elevated: var(--ds-surface-elevated);
-  --color-on-surface-muted: var(--ds-on-surface-muted);
-  --color-outline: var(--ds-outline);
-  --color-outline-subtle: var(--ds-outline-subtle);
   --color-primary: var(--primary);
-  --color-on-primary: var(--ds-on-primary);
-  --color-primary-container: var(--ds-primary-container);
-  --color-on-primary-container: var(--ds-on-primary-container);
-  --color-primary-border: var(--ds-primary-border);
   --color-secondary: var(--secondary);
-  --color-secondary-container: var(--ds-secondary-container);
-  --color-on-secondary-container: var(--ds-on-secondary-container);
-  --color-secondary-border: var(--ds-secondary-border);
-  --color-danger: var(--ds-danger);
-  --color-danger-container: var(--ds-danger-container);
   --font-heading: var(--font-body);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -186,33 +126,6 @@
   --font-body:
     "Instrument Sans Variable", Inter, ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Source Code Pro Variable", ui-monospace, monospace;
-
-  --text-display: 44px;
-  --text-display--line-height: 52px;
-  --text-display--letter-spacing: -0.5px;
-  --text-display-mobile: 32px;
-  --text-display-mobile--line-height: 38px;
-  --text-headline: 22px;
-  --text-headline--line-height: 28px;
-  --text-title: 16px;
-  --text-title--line-height: 22px;
-  --text-title--font-weight: 600;
-  --text-body-lg: 15px;
-  --text-body-lg--line-height: 22px;
-  --text-body: 14px;
-  --text-body--line-height: 20px;
-  --text-label: 14px;
-  --text-label--line-height: 20px;
-  --text-label--font-weight: 600;
-  --text-label-md: 12px;
-  --text-label-md--line-height: 16px;
-  --text-label-md--font-weight: 500;
-  --text-label-sm: 11px;
-  --text-label-sm--line-height: 14px;
-  --text-label-sm--font-weight: 500;
-  --text-mono-sm: 12px;
-  --text-mono-sm--line-height: 16px;
-  --text-mono-sm--font-weight: 500;
 }
 
 :root {

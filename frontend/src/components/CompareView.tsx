@@ -52,7 +52,7 @@ export default function CompareView({ from, to, onDownload }: Props) {
   if (from.content === undefined || to.content === undefined) {
     return (
       <div>
-        <p className="px-5 pt-5 text-body text-on-surface-muted">
+        <p className="px-5 pt-5 text-sm text-muted-foreground">
           A line-by-line comparison isn't available for these versions.
         </p>
         <div className="grid gap-4 p-5 sm:grid-cols-2">
@@ -60,19 +60,19 @@ export default function CompareView({ from, to, onDownload }: Props) {
             <section
               key={entry.version}
               aria-label={`Version ${entry.version}`}
-              className="flex min-w-0 flex-col items-start gap-2 rounded-xl border border-outline p-4 [overflow-wrap:anywhere]"
+              className="flex min-w-0 flex-col items-start gap-2 rounded-xl border p-4 [overflow-wrap:anywhere]"
             >
-              <h3 className="text-title">v{entry.version}</h3>
-              <p className="text-body">
+              <h3 className="text-base font-semibold">v{entry.version}</h3>
+              <p className="text-sm">
                 {entry.uploader}, {entry.date}
               </p>
-              <p className="text-body text-on-surface-muted">
+              <p className="text-sm text-muted-foreground">
                 {entry.blob
                   ? formatSize(entry.blob.size)
                   : "File size not available"}
               </p>
               {entry.changeNote && (
-                <p className="text-body whitespace-pre-wrap">
+                <p className="text-sm whitespace-pre-wrap">
                   {entry.changeNote}
                 </p>
               )}
