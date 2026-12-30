@@ -1,4 +1,7 @@
-import { Button } from "./ui/button";
+import { CheckIcon } from "lucide-react";
+import { Badge } from "./ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "./ui/item";
 
 export const versions = [
   {
@@ -40,27 +43,42 @@ type Props = {
 
 export default function VersionHistory({ versions, selectedVersion, onVersionSelect }: Props) {
   return (
-    <section aria-label="Version history" className="min-w-0 rounded-2xl border border-outline bg-surface p-4">
-      <h2 className="mb-3 text-title">Version history</h2>
-      <ol className="space-y-2">
-        {versions.map((entry, index) => (
-          <li key={entry.version}>
-            <Button
-              type="button"
-              variant="ghost"
-              aria-pressed={entry.version === selectedVersion}
-              onClick={() => onVersionSelect(entry.version)}
-              className={`h-auto w-full flex-col items-start justify-start whitespace-normal rounded-xl border p-3 text-left ${entry.version === selectedVersion
-                  ? "border-secondary bg-secondary-container/30"
-                  : "border-outline-subtle hover:bg-surface-elevated"
-                }`} >
-              <span className="font-mono text-title">v{entry.version}{index === 0 && " (current)"}</span>
-              <span className="block text-body">{entry.changeNote}</span>
-              <span className="block text-label-md text-on-surface-muted">{entry.uploader}, {entry.date}</span>
-            </Button>
-          </li>
-        ))}
-      </ol>
-    </section>
+    <Card role="region" aria-label="Version history">
+      <CardHeader>
+        <CardTitle>
+          <h2>Version history</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ItemGroup>
+          {versions.map((entry, index) => {
+            const selected = entry.version === selectedVersion;
+            return (
+              <div key={entry.version} role="listitem">
+                <Item
+                  size="sm"
+                  variant={selected ? "muted" : "outline"}
+                  render={<button type="button" aria-pressed={selected} onClick={() => onVersionSelect(entry.version)} />}
+                >
+                  <ItemContent className="min-w-0 [overflow-wrap:anywhere]">
+                    <ItemTitle>
+                      v{entry.version}
+                      {index === 0 && <Badge>Current</Badge>}
+                    </ItemTitle>
+                    <ItemDescription>{entry.changeNote}</ItemDescription>
+                    <ItemDescription>{entry.uploader}, {entry.date}</ItemDescription>
+                  </ItemContent>
+                  {selected && (
+                    <ItemActions>
+                      <CheckIcon className="size-4" aria-hidden="true" />
+                    </ItemActions>
+                  )}
+                </Item>
+              </div>
+            );
+          })}
+        </ItemGroup>
+      </CardContent>
+    </Card>
   );
 }

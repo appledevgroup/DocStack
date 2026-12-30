@@ -1,3 +1,5 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
+
 type Row = { left?: string; right?: string; same: boolean };
 
 /** Line diff for the mock files. The backend compare endpoint replaces this later. */
@@ -22,27 +24,30 @@ function diffLines(before: string, after: string): Row[] {
 }
 
 export default function CompareView({ from, to }: { from: { version: number; content: string }; to: { version: number; content: string } }) {
-  const cell = "w-1/2 whitespace-pre-wrap px-3 py-1 align-top [overflow-wrap:anywhere]";
+  const cell = "w-1/2 whitespace-pre-wrap align-top [overflow-wrap:anywhere]";
   return (
-    <table className="w-full table-fixed border-collapse font-mono text-sm">
-      <thead>
-        <tr className="border-b border-outline text-left">
-          <th scope="col" className={cell}>v{from.version}</th>
-          <th scope="col" className={cell}>v{to.version}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {diffLines(from.content, to.content).map((row, index) => (
-          <tr key={index}>
-            <td className={`${cell} ${!row.same && row.left !== undefined ? "bg-destructive/10" : ""}`}>
-              {!row.same && row.left !== undefined && <span aria-label="Removed">- </span>}{row.left}
-            </td>
-            <td className={`${cell} ${!row.same && row.right !== undefined ? "bg-primary/10" : ""}`}>
-              {!row.same && row.right !== undefined && <span aria-label="Added">+ </span>}{row.right}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    // shadcn/ui has no diff view, so the monospace text and the line colours are ours.
+    <div className="font-mono">
+      <Table className="table-fixed">
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">v{from.version}</TableHead>
+            <TableHead scope="col">v{to.version}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {diffLines(from.content, to.content).map((row, index) => (
+            <TableRow key={index}>
+              <TableCell className={cell}>
+                {row.same || row.left === undefined ? row.left : <del className="block bg-destructive/10 no-underline">- {row.left}</del>}
+              </TableCell>
+              <TableCell className={cell}>
+                {row.same || row.right === undefined ? row.right : <ins className="block bg-primary/10 no-underline">+ {row.right}</ins>}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 }
