@@ -1,23 +1,19 @@
 import {
   BookMarkedIcon,
-  EllipsisIcon,
-  FileTextIcon,
-  FileTypeIcon,
   FileUpIcon,
-  FolderIcon,
   FolderOpenIcon,
   FolderPlusIcon,
   type LucideIcon,
-  PencilIcon,
-  PresentationIcon,
   SearchIcon,
   SearchXIcon,
-  Trash2Icon,
 } from "lucide-react";
 import { Fragment, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import { ConfirmModal, NameModal } from "../components/Modal";
+import RepositoryItemsTable, {
+  type ItemAction,
+} from "../components/RepositoryItemsTable";
 import UploadModal from "../components/UploadModal";
 import {
   Breadcrumb,
@@ -28,20 +24,6 @@ import {
   BreadcrumbSeparator,
 } from "../components/ui/breadcrumb";
 import { Button } from "../components/ui/button";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "../components/ui/context-menu";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../components/ui/dropdown-menu";
 import {
   Empty,
   EmptyContent,
@@ -55,21 +37,11 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "../components/ui/input-group";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "../components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
-import VersionBadge from "../components/VersionBadge";
 import { useRepositories } from "../data/RepositoriesContext";
 import { useWorkshopItems } from "../data/WorkshopItemsContext";
 import { useWorkspace } from "../data/WorkspaceContext";
 import {
-  formatSize,
   type ItemType,
   idsWithContents,
   type RepositoryItem,
@@ -81,31 +53,7 @@ import {
 type Filter = "all" | ItemType;
 
 type DialogState =
-  | { kind: "new-folder" }
-  | { kind: "rename" | "delete"; item: RepositoryItem }
-  | null;
-
-function iconFor(type: ItemType): {
-  Icon: LucideIcon;
-  className: string;
-  filled: boolean;
-} {
-  if (type === "Folder")
-    return { Icon: FolderIcon, className: "text-primary", filled: true };
-  if (type === "PDF")
-    return {
-      Icon: FileTypeIcon,
-      className: "text-muted-foreground",
-      filled: false,
-    };
-  if (type === "PPTX")
-    return {
-      Icon: PresentationIcon,
-      className: "text-muted-foreground",
-      filled: false,
-    };
-  return { Icon: FileTextIcon, className: "text-foreground", filled: true };
-}
+  { kind: "new-folder" } | { kind: ItemAction; item: RepositoryItem } | null;
 
 export default function RepositoryPage() {
   const { repoId } = useParams();
@@ -193,12 +141,7 @@ function RepositoryContents({
   const term = query.trim().toLowerCase();
   const visibleItems = folderItems
     .filter((item) => filter === "all" || item.type === filter)
-    .filter((item) => item.name.toLowerCase().includes(term))
-    .sort((a, b) => {
-      if ((a.type === "Folder") !== (b.type === "Folder"))
-        return a.type === "Folder" ? -1 : 1;
-      return a.name.localeCompare(b.name);
-    });
+    .filter((item) => item.name.toLowerCase().includes(term));
 
   function openFolder(id: string | null) {
     setSearchParams(id ? { folder: id } : {});
@@ -234,7 +177,7 @@ function RepositoryContents({
   }
 
   function openAction(
-    kind: "rename" | "delete",
+    kind: ItemAction,
     item: RepositoryItem,
     trigger: HTMLElement,
   ) {
@@ -415,49 +358,12 @@ function RepositoryContents({
             }
           />
         ) : (
-          <div className="rounded-xl border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead scope="col" className="px-4">
-                    Name
-                  </TableHead>
-                  <TableHead scope="col" className="hidden px-4 sm:table-cell">
-                    Type
-                  </TableHead>
-                  <TableHead scope="col" className="hidden px-4 lg:table-cell">
-                    Size
-                  </TableHead>
-                  <TableHead scope="col" className="hidden px-4 sm:table-cell">
-                    Version
-                  </TableHead>
-                  <TableHead scope="col" className="hidden px-4 lg:table-cell">
-                    Updated by
-                  </TableHead>
-                  <TableHead
-                    scope="col"
-                    className="hidden px-4 sm:table-cell md:hidden lg:table-cell"
-                  >
-                    Last updated
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 text-right">
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {visibleItems.map((item) => (
-                  <ItemRow
-                    canEdit={canEdit}
-                    key={item.id}
-                    item={item}
-                    onOpenFolder={openFolder}
-                    onAction={openAction}
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <RepositoryItemsTable
+            items={visibleItems}
+            canEdit={canEdit}
+            onOpenFolder={openFolder}
+            onAction={openAction}
+          />
         )}
       </main>
 
@@ -517,149 +423,6 @@ function deleteMessage(item: RepositoryItem, contentCount: number) {
   const contents =
     contentCount === 1 ? "the 1 item" : `all ${contentCount} items`;
   return `“${item.name}” and ${contents} inside it will be deleted.`;
-}
-
-function ItemRow({
-  canEdit,
-  item,
-  onOpenFolder,
-  onAction,
-}: {
-  canEdit: boolean;
-  item: RepositoryItem;
-  onOpenFolder: (id: string) => void;
-  onAction: (
-    kind: "rename" | "delete",
-    item: RepositoryItem,
-    trigger: HTMLElement,
-  ) => void;
-}) {
-  const rowRef = useRef<HTMLTableRowElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  function choose(kind: "rename" | "delete", trigger: HTMLElement | null) {
-    if (trigger) onAction(kind, item, trigger);
-  }
-  const { Icon, className, filled } = iconFor(item.type);
-  const nameContent = (
-    <>
-      <Icon
-        fill={filled ? "currentColor" : "none"}
-        fillOpacity={0.2}
-        className={`size-[20px] shrink-0 ${className}`}
-      />
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate text-sm font-medium text-foreground group-hover:text-primary">
-          {item.name}
-        </span>
-        <span className="text-xs text-muted-foreground sm:hidden">
-          {item.type === "Folder"
-            ? "Folder"
-            : `v${item.version ?? 1} · ${formatSize(item.sizeBytes)}`}{" "}
-          · {item.updatedAt}
-        </span>
-      </span>
-    </>
-  );
-  const nameClass =
-    "group flex min-w-0 items-center gap-3 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
-  const cells = (
-    <>
-      <TableCell className="w-full max-w-0 px-4 py-3.5 whitespace-normal sm:w-auto sm:max-w-none">
-        {item.type === "Folder" ? (
-          <button
-            type="button"
-            onClick={() => onOpenFolder(item.id)}
-            className={nameClass}
-          >
-            {nameContent}
-          </button>
-        ) : (
-          <Link
-            to={`/repositories/${item.repo ?? "workshop"}/files/${item.id}`}
-            className={nameClass}
-          >
-            {nameContent}
-          </Link>
-        )}
-      </TableCell>
-      <TableCell className="hidden px-4 py-3.5 text-xs text-muted-foreground sm:table-cell">
-        {item.type === "Folder" ? "Folder" : item.type}
-      </TableCell>
-      <TableCell className="hidden px-4 py-3.5 text-sm text-muted-foreground tabular-nums lg:table-cell">
-        {formatSize(item.sizeBytes)}
-      </TableCell>
-      <TableCell className="hidden px-4 py-3.5 sm:table-cell">
-        {item.version === undefined ? (
-          <span className="text-muted-foreground">—</span>
-        ) : (
-          <VersionBadge version={item.version} />
-        )}
-      </TableCell>
-      <TableCell className="hidden px-4 py-3.5 text-sm text-muted-foreground lg:table-cell">
-        {item.updatedBy}
-      </TableCell>
-      <TableCell className="hidden px-4 py-3.5 text-sm text-muted-foreground tabular-nums sm:table-cell md:hidden lg:table-cell">
-        {item.updatedAt}
-      </TableCell>
-      <TableCell className="px-2 py-3.5 text-right sm:px-4">
-        {canEdit && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  ref={buttonRef}
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`More actions for ${item.name}`}
-                />
-              }
-            >
-              <EllipsisIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              aria-label={`Actions for ${item.name}`}
-            >
-              <DropdownMenuItem
-                onClick={() => choose("rename", buttonRef.current)}
-              >
-                <PencilIcon /> Rename
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => choose("delete", buttonRef.current)}
-              >
-                <Trash2Icon /> Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </TableCell>
-    </>
-  );
-
-  if (!canEdit) return <TableRow>{cells}</TableRow>;
-  return (
-    <ContextMenu>
-      <ContextMenuTrigger render={<TableRow ref={rowRef} tabIndex={-1} />}>
-        {cells}
-      </ContextMenuTrigger>
-      <ContextMenuContent aria-label={`Actions for ${item.name}`}>
-        <ContextMenuItem onClick={() => choose("rename", rowRef.current)}>
-          <PencilIcon /> Rename
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem
-          variant="destructive"
-          onClick={() => choose("delete", rowRef.current)}
-        >
-          <Trash2Icon /> Delete
-        </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
-  );
 }
 
 function EmptyState({

@@ -17,6 +17,7 @@
     "@fontsource-variable/instrument-sans": "^6.0.0",
     "@fontsource-variable/source-code-pro": "^6.0.2",
     "@fontsource/alata": "^6.0.1",
+    "@tanstack/react-table": "^8.21.3",
     "@uploadcn/core": "^0.1.0",
     "@uploadcn/react": "^0.1.0",
     "class-variance-authority": "^0.7.1",
