@@ -93,19 +93,67 @@ export default function CompareView({ from, to, onDownload }: Props) {
   const rows = diffLines(from.content, to.content);
   // Each side is a shadcn code block that scrolls sideways on its own. Lines do
   // not wrap and blank rows fill the gaps, so the two sides stay aligned.
+  const additions = rows.filter((r) => !r.same && r.right !== undefined).length;
+  const deletions = rows.filter((r) => !r.same && r.left !== undefined).length;
   return (
-    <div className="grid gap-4 p-5 md:grid-cols-2">
-      <DiffPane
-        version={from.version}
-        lines={rows.map((row) => ({ text: row.left, changed: !row.same }))}
-        variant="removed"
-      />
-      <DiffPane
-        version={to.version}
-        lines={rows.map((row) => ({ text: row.right, changed: !row.same }))}
-        variant="added"
-      />
+    <div className="flex flex-col gap-3 p-5">
+      <DiffStat additions={additions} deletions={deletions} />
+      <div className="grid gap-4 md:grid-cols-2">
+        <DiffPane
+          version={from.version}
+          lines={rows.map((row) => ({ text: row.left, changed: !row.same }))}
+          variant="removed"
+        />
+        <DiffPane
+          version={to.version}
+          lines={rows.map((row) => ({ text: row.right, changed: !row.same }))}
+          variant="added"
+        />
+      </div>
     </div>
+  );
+}
+
+const STAT_BLOCKS = 5;
+
+/** GitHub-style change count: "+3 −1" and five squares split by share of changes. */
+function DiffStat({
+  additions,
+  deletions,
+}: {
+  additions: number;
+  deletions: number;
+}) {
+  const total = additions + deletions;
+  const added = total ? Math.round((additions / total) * STAT_BLOCKS) : 0;
+  const removed = total ? STAT_BLOCKS - added : 0;
+  const blocks = [
+    ...Array<string>(added).fill("bg-primary"),
+    ...Array<string>(removed).fill("bg-destructive"),
+    ...Array<string>(STAT_BLOCKS - added - removed).fill("bg-muted"),
+  ];
+  return (
+    <p className="flex items-center gap-2 font-mono text-sm font-semibold">
+      <span className="sr-only">
+        {additions} {additions === 1 ? "addition" : "additions"} and {deletions}{" "}
+        {deletions === 1 ? "deletion" : "deletions"}
+      </span>
+      <span aria-hidden="true" className="text-primary">
+        +{additions}
+      </span>
+      <span aria-hidden="true" className="text-destructive">
+        −{deletions}
+      </span>
+      <span aria-hidden="true" className="flex gap-0.5">
+        {blocks.map((color, index) => (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: the squares are fixed slots.
+            key={index}
+            className={`size-2 rounded-[2px] ${color}`}
+          />
+        ))}
+      </span>
+    </p>
   );
 }
 
