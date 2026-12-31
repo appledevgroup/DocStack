@@ -113,8 +113,12 @@ jobs:
       - name: Find the open pull request
         id: pr
         run: |
+          # --head matches the branch name only, so a pull request from a fork
+          # with a branch of the same name would match too. Keep only this
+          # repository's own.
           number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main \
-            --state open --json number --jq '.[0].number // empty')
+            --state open --json number,isCrossRepository \
+            --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')
           echo "number=$number" >> "$GITHUB_OUTPUT"
           echo "Open pull request: ${number:-none}"
 

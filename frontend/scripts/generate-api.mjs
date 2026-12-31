@@ -18,7 +18,8 @@ const output = fileURLToPath(
 );
 const spec = buildOpenApi();
 
-// Health, readiness and the spec itself live outside /api/v1, the client's base URL.
+// Health, readiness and the spec itself live outside /api/v1, which every
+// other path is relative to, so they are left out of the types.
 for (const [route, item] of Object.entries(spec.paths)) {
   if (Object.values(item).some((operation) => operation.servers))
     delete spec.paths[route];
@@ -49,7 +50,7 @@ try {
   if (status !== 0)
     throw new Error(`openapi-typescript exited with status ${status}`);
 
-  // Upload fields are typed as string by default; the client sends real files.
+  // Upload fields are typed as string by default, but uploads send a File.
   const types = readFileSync(path.join(folder, "schema.d.ts"), "utf8").replace(
     /(\/\*\* Format: binary \*\/\s+file: )string;/g,
     "$1File;",
