@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "api:generate": "node scripts/generate-api.mjs",
     "check": "biome check",
     "check:fix": "biome check --write",
     "prepare": "cd .. && husky frontend/.husky"
