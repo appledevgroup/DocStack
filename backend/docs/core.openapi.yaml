@@ -83,6 +83,7 @@ paths:
     get:
       operationId: getWorkspace
       summary: Get workspace details and the caller's role
+      description: Returns the workspace with its member count and the role the caller holds in it. Only members of the workspace can read it.
       responses:
         '200':
           description: Workspace details with member count
