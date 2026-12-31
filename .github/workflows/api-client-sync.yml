@@ -1,0 +1,282 @@
+# Keeps the frontend's generated API client in step with the backend spec.
+#
+# When the OpenAPI files change on main, this regenerates
+# frontend/src/api/schema.d.ts on the auto/api-client branch, typechecks the
+# frontend, and opens or updates one pull request with the result. Nobody has
+# to regenerate the client by hand, and no other commit is blocked by it.
+#
+# - While its pull request is open, the branch is updated with a merge from
+#   main, so commits people push to it (fixes for type errors) are kept.
+# - Once that pull request is merged or closed, the next run starts the branch
+#   again from main. Nothing is deleted.
+#
+# Opening the pull request needs "Allow GitHub Actions to create and approve
+# pull requests" under Settings > Actions > General.
+name: Sync API client
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/docs/*.openapi.yaml"
+      - "backend/src/operations/openapi.ts"
+      - "frontend/scripts/generate-api.mjs"
+      - ".github/workflows/api-client-sync.yml"
+      - ".github/scripts/api-client-report.mjs"
+  workflow_dispatch:
+
+permissions: {}
+
+# One run at a time. A run that starts while another is going waits for it
+# instead of cancelling it halfway through a push.
+concurrency:
+  group: api-client-sync
+  cancel-in-progress: false
+
+env:
+  BRANCH: auto/api-client
+  CLIENT: frontend/src/api/schema.d.ts
+
+jobs:
+  check:
+    name: Check for the generator
+    # Only in the main repository, and only from main, not from forks or
+    # manual runs on other branches.
+    if: github.repository == 'appledevgroup/DocStack' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      present: ${{ steps.generator.outputs.present }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: frontend/scripts
+          persist-credentials: false
+
+      - name: Look for the generator script
+        id: generator
+        run: |
+          if [ -f frontend/scripts/generate-api.mjs ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::frontend/scripts/generate-api.mjs is not on main yet, so there is no client to regenerate."
+          fi
+
+  sync:
+    name: Regenerate the client and open a pull request
+    needs: check
+    if: needs.check.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # push the auto/api-client branch
+      pull-requests: write # find, open and update its pull request
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # npm ci in frontend installs the husky hooks; this stops them running
+      # on the workflow's own commits.
+      HUSKY: 0
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0 # the merge from main needs the history
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          # The generator imports the backend's TypeScript directly, which
+          # needs Node's built-in type stripping.
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Set the commit author
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Find the open pull request
+        id: pr
+        run: |
+          number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main \
+            --state open --json number --jq '.[0].number // empty')
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "Open pull request: ${number:-none}"
+
+      - name: Prepare the branch
+        id: branch
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          # The remote branch's commit, empty if it doesn't exist. The push
+          # step checks it hasn't moved since.
+          remote=$(git ls-remote --heads origin "$BRANCH" | cut -f1)
+          echo "remote=$remote" >> "$GITHUB_OUTPUT"
+
+          if [ -n "$PR" ] && [ -n "$remote" ]; then
+            # Keep what is already on the branch, including people's fixes,
+            # and bring in main's latest changes.
+            git fetch origin "$BRANCH"
+            git switch -c "$BRANCH" "origin/$BRANCH"
+            if ! git merge --no-edit origin/main; then
+              conflicts=$(git diff --name-only --diff-filter=U)
+              if [ "$conflicts" = "$CLIENT" ]; then
+                # The client is regenerated in the next step anyway.
+                git checkout --theirs -- "$CLIENT"
+                git add "$CLIENT"
+                git commit --no-edit --no-verify
+              else
+                git merge --abort
+                {
+                  echo "### Could not update \`$BRANCH\`"
+                  echo
+                  echo "Merging main into it conflicts in these files:"
+                  echo
+                  while read -r file; do echo "- \`$file\`"; done <<< "$conflicts"
+                  echo
+                  echo "Merge main into \`$BRANCH\` by hand and fix the conflicts, then run this workflow again."
+                } >> "$GITHUB_STEP_SUMMARY"
+                echo "::error::Merging main into $BRANCH conflicts outside the generated client."
+                exit 1
+              fi
+            fi
+            echo "mode=update" >> "$GITHUB_OUTPUT"
+          else
+            # No open pull request: start the branch again from main.
+            git switch -c "$BRANCH"
+            echo "mode=fresh" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Regenerate the client
+        working-directory: frontend
+        run: npm run api:generate
+
+      - name: Commit the client
+        id: commit
+        run: |
+          git add "$CLIENT"
+          if git diff --cached --quiet; then
+            echo "The client did not change."
+          else
+            git commit --no-verify -m "Regenerate the API client from the backend spec"
+          fi
+          # Whether the branch now differs from main at all.
+          if git diff --quiet origin/main HEAD; then
+            echo "differs=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "differs=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Stop when the client is up to date
+        if: steps.commit.outputs.differs == 'false'
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          if [ -n "$PR" ]; then
+            gh pr close "$PR" --repo "$GITHUB_REPOSITORY" \
+              --comment "main already has this version of the API client, so this pull request is no longer needed."
+            echo "Closed #$PR: main already has this client." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "The API client on main is up to date." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Typecheck the frontend
+        id: typecheck
+        if: steps.commit.outputs.differs == 'true'
+        working-directory: frontend
+        run: |
+          set +e
+          npx tsc --noEmit --pretty false > "$RUNNER_TEMP/tsc.txt" 2>&1
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/tsc.txt"
+
+      - name: Push the branch
+        if: steps.commit.outputs.differs == 'true'
+        env:
+          MODE: ${{ steps.branch.outputs.mode }}
+          REMOTE: ${{ steps.branch.outputs.remote }}
+        run: |
+          if [ "$MODE" = update ]; then
+            # A normal push: it fails rather than overwrite commits someone
+            # pushed during this run.
+            git push origin "HEAD:refs/heads/$BRANCH"
+          else
+            # Replaces the branch left over from a merged or closed pull
+            # request, but only if nobody has pushed to it since this run
+            # looked (or it still doesn't exist).
+            git push --force-with-lease="refs/heads/$BRANCH:$REMOTE" origin "HEAD:refs/heads/$BRANCH"
+          fi
+
+      - name: Write the pull request description
+        if: steps.commit.outputs.differs == 'true'
+        env:
+          TSC_OUTPUT: ${{ runner.temp }}/tsc.txt
+          TSC_EXIT: ${{ steps.typecheck.outputs.exit }}
+          BODY_FILE: ${{ runner.temp }}/body.md
+          TRIGGER_SHA: ${{ github.sha }}
+          TRIGGER_TITLE: ${{ github.event_name == 'push' && github.event.head_commit.message || '' }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          HEAD_SHA=$(git rev-parse HEAD)
+          export HEAD_SHA
+          export TRIGGER_TITLE="${TRIGGER_TITLE%%$'\n'*}"
+          node .github/scripts/api-client-report.mjs
+          cat "$BODY_FILE" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the pull request
+        if: steps.commit.outputs.differs == 'true'
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+          TSC_EXIT: ${{ steps.typecheck.outputs.exit }}
+          BODY_FILE: ${{ runner.temp }}/body.md
+        run: |
+          title="Update the API client from the backend spec"
+
+          if [ -n "$PR" ]; then
+            gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$BODY_FILE"
+            # Draft while the frontend has type errors, ready once it doesn't.
+            if [ "$TSC_EXIT" = 0 ]; then
+              gh pr ready "$PR" --repo "$GITHUB_REPOSITORY" ||
+                echo "::warning::Could not mark #$PR as ready for review."
+            else
+              gh pr ready "$PR" --repo "$GITHUB_REPOSITORY" --undo ||
+                echo "::warning::Could not turn #$PR back into a draft."
+            fi
+            echo "Updated #$PR"
+            exit 0
+          fi
+
+          draft=()
+          [ "$TSC_EXIT" = 0 ] || draft=(--draft)
+          if ! out=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
+              --title "$title" --body-file "$BODY_FILE" "${draft[@]}" 2>&1); then
+            echo "$out"
+            if grep -qi "not permitted to create or approve pull requests" <<< "$out"; then
+              {
+                echo
+                echo "### Could not open the pull request"
+                echo
+                echo "GitHub Actions isn't allowed to open pull requests in this repository. The regenerated client is on the \`$BRANCH\` branch, so nothing is lost."
+                echo
+                echo "A repository admin can turn this on under **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**. Then run this workflow again, or open the pull request from \`$BRANCH\` by hand."
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "::error::GitHub Actions is not allowed to open pull requests here. See the run summary."
+            fi
+            exit 1
+          fi
+          echo "Opened $out"

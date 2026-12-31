@@ -41,3 +41,23 @@ npm run check:fix  # apply formatting and safe fixes
 ```
 
 Generated files, such as `src/components/ui`, are skipped. See `biome.json`.
+
+## Backend API types
+
+`src/api/schema.d.ts` holds TypeScript types for every backend endpoint,
+generated from the OpenAPI files in `backend/docs`. Don't edit it by hand.
+
+You don't need to regenerate it yourself. When a spec change lands on `main`,
+the **Sync API client** workflow regenerates the file and opens a pull request
+from the `auto/api-client` branch. If the new types break frontend code, that
+pull request is a draft and its description lists each type error with a link.
+Fix them on that branch, then mark it ready for review.
+
+To regenerate by hand, for example to try a spec change locally:
+
+```bash
+npm run api:generate
+```
+
+This needs the backend packages installed (`npm ci` in `backend`), but not a
+running backend or database.
