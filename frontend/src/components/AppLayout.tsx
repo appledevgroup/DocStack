@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 import { useEffect } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Sidebar,
   SidebarContent,
@@ -24,7 +23,6 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { currentUser } from "../data/dashboard";
 import { roleLabels } from "../data/team";
 import { useWorkspace } from "../data/WorkspaceContext";
 import Dropdown from "./Dropdown";
@@ -32,6 +30,7 @@ import GlobalSearch from "./GlobalSearch";
 import Logo from "./Logo";
 import NotificationsMenu from "./NotificationsMenu";
 import Status from "./Status";
+import UserMenu from "./UserMenu";
 
 type NavItem = {
   label: string;
@@ -76,9 +75,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-3">
             <NotificationsMenu />
-            <Avatar role="img" aria-label={`Signed in as ${currentUser.name}`}>
-              <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
-            </Avatar>
+            <UserMenu />
           </div>
         </header>
 
