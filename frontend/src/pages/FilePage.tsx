@@ -11,6 +11,12 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card";
+import {
+  CodeBlock,
+  CodeBlockActions,
+  CodeBlockContent,
+  CodeBlockCopyButton,
+} from "../components/ui/code-block";
 import { Field, FieldDescription, FieldLabel } from "../components/ui/field";
 import { Textarea } from "../components/ui/textarea";
 import VersionHistory from "../components/VersionHistory";
@@ -180,7 +186,7 @@ function FileDetails() {
               </Alert>
             )}
 
-            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(18rem,1fr)]">
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(18rem,1fr)]">
               <Card
                 role="region"
                 aria-label={compared ? "Comparison" : "Preview"}
@@ -229,9 +235,16 @@ function FileDetails() {
                       </p>
                     )
                   ) : selected.content !== undefined ? (
-                    <pre className="p-5 font-mono text-sm leading-7 [overflow-wrap:anywhere] whitespace-pre-wrap">
-                      {selected.content}
-                    </pre>
+                    <div className="p-5">
+                      <CodeBlock>
+                        <CodeBlockActions>
+                          <CodeBlockCopyButton value={selected.content} />
+                        </CodeBlockActions>
+                        <CodeBlockContent lineNumbers>
+                          {selected.content}
+                        </CodeBlockContent>
+                      </CodeBlock>
+                    </div>
                   ) : (
                     <p className="p-5 text-sm text-muted-foreground">
                       No preview for this file.{" "}

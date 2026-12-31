@@ -2,13 +2,12 @@ import type { Version } from "../data/WorkshopItemsContext";
 import { formatSize } from "../data/workshop";
 import { Button } from "./ui/button";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "./ui/table";
+  CodeBlock,
+  CodeBlockContent,
+  CodeBlockHeader,
+  CodeBlockLine,
+  CodeBlockTitle,
+} from "./ui/code-block";
 
 type Row = { left?: string; right?: string; same: boolean };
 
@@ -91,43 +90,100 @@ export default function CompareView({ from, to, onDownload }: Props) {
     );
   }
 
-  const cell = "w-1/2 whitespace-pre-wrap align-top [overflow-wrap:anywhere]";
+  const rows = diffLines(from.content, to.content);
+  // Each side is a shadcn code block that scrolls sideways on its own. Lines do
+  // not wrap and blank rows fill the gaps, so the two sides stay aligned.
+  const additions = rows.filter((r) => !r.same && r.right !== undefined).length;
+  const deletions = rows.filter((r) => !r.same && r.left !== undefined).length;
   return (
-    // shadcn/ui has no diff view, so the monospace text and the line colours are ours.
-    <div className="font-mono">
-      <Table className="table-fixed">
-        <TableHeader>
-          <TableRow>
-            <TableHead scope="col">v{from.version}</TableHead>
-            <TableHead scope="col">v{to.version}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {diffLines(from.content, to.content).map((row, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: diff rows are static and have no other id.
-            <TableRow key={index}>
-              <TableCell className={cell}>
-                {row.same || row.left === undefined ? (
-                  row.left
-                ) : (
-                  <del className="block bg-destructive/10 no-underline">
-                    - {row.left}
-                  </del>
-                )}
-              </TableCell>
-              <TableCell className={cell}>
-                {row.same || row.right === undefined ? (
-                  row.right
-                ) : (
-                  <ins className="block bg-primary/10 no-underline">
-                    + {row.right}
-                  </ins>
-                )}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+    <div className="flex flex-col gap-3 p-5">
+      <DiffStat additions={additions} deletions={deletions} />
+      <div className="grid gap-4 md:grid-cols-2">
+        <DiffPane
+          version={from.version}
+          lines={rows.map((row) => ({ text: row.left, changed: !row.same }))}
+          variant="removed"
+        />
+        <DiffPane
+          version={to.version}
+          lines={rows.map((row) => ({ text: row.right, changed: !row.same }))}
+          variant="added"
+        />
+      </div>
     </div>
+  );
+}
+
+const STAT_BLOCKS = 5;
+
+/** GitHub-style change count: "+3 −1" and five squares split by share of changes. */
+function DiffStat({
+  additions,
+  deletions,
+}: {
+  additions: number;
+  deletions: number;
+}) {
+  const total = additions + deletions;
+  const added = total ? Math.round((additions / total) * STAT_BLOCKS) : 0;
+  const removed = total ? STAT_BLOCKS - added : 0;
+  const blocks = [
+    ...Array<string>(added).fill("bg-primary"),
+    ...Array<string>(removed).fill("bg-destructive"),
+    ...Array<string>(STAT_BLOCKS - added - removed).fill("bg-muted"),
+  ];
+  return (
+    <p className="flex items-center gap-2 font-mono text-sm font-semibold">
+      <span className="sr-only">
+        {additions} {additions === 1 ? "addition" : "additions"} and {deletions}{" "}
+        {deletions === 1 ? "deletion" : "deletions"}
+      </span>
+      <span aria-hidden="true" className="text-primary">
+        +{additions}
+      </span>
+      <span aria-hidden="true" className="text-destructive">
+        −{deletions}
+      </span>
+      <span aria-hidden="true" className="flex gap-0.5">
+        {blocks.map((color, index) => (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: the squares are fixed slots.
+            key={index}
+            className={`size-2 rounded-[2px] ${color}`}
+          />
+        ))}
+      </span>
+    </p>
+  );
+}
+
+function DiffPane({
+  version,
+  lines,
+  variant,
+}: {
+  version: number;
+  lines: { text?: string; changed: boolean }[];
+  variant: "removed" | "added";
+}) {
+  return (
+    <CodeBlock aria-label={`Version ${version}`} role="region">
+      <CodeBlockHeader>
+        <CodeBlockTitle>v{version}</CodeBlockTitle>
+      </CodeBlockHeader>
+      <CodeBlockContent>
+        {lines.map((line, index) => (
+          <CodeBlockLine
+            // biome-ignore lint/suspicious/noArrayIndexKey: diff rows are static and have no other id.
+            key={index}
+            variant={
+              line.changed && line.text !== undefined ? variant : "default"
+            }
+          >
+            {line.text}
+          </CodeBlockLine>
+        ))}
+      </CodeBlockContent>
+    </CodeBlock>
   );
 }

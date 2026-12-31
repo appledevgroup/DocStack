@@ -47,15 +47,17 @@ export default function HomePage() {
 
   return (
     <AppLayout>
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 py-8 md:px-8">
+      <main className="flex w-full flex-1 flex-col gap-10 px-4 py-8 md:px-8">
         <section
           aria-labelledby="welcome-heading"
           className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12"
         >
           <div className="flex flex-col items-start gap-6 lg:col-span-7">
-            <h1 id="welcome-heading" className="font-display text-2xl">
-              Welcome back,
-              <br />
+            <h1
+              id="welcome-heading"
+              className="font-display text-3xl text-balance sm:text-4xl"
+            >
+              Welcome back,{" "}
               <span className="text-primary">{currentUser.name}</span>
             </h1>
 

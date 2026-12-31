@@ -42,7 +42,7 @@ export default function ActivityPage() {
 
   return (
     <AppLayout>
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8 md:px-8">
+      <main className="flex w-full flex-1 flex-col gap-6 px-4 py-8 md:px-8">
         <h1 className="font-display text-2xl">Activity</h1>
         <ToggleGroup
           aria-label="Filter activity"
