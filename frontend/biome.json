@@ -7,6 +7,8 @@
       "vite.config.ts",
       "!src/components/ui",
       "!src/hooks/use-mobile.ts",
+      "!src/hooks/use-highlighted-code.ts",
+      "!src/lib/highlighter.tsx",
       "!src/api/schema.d.ts"
     ]
   },
