@@ -34,7 +34,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Get workspace details and the caller's role */
+        /**
+         * Get workspace details and the caller's role
+         * @description Returns the workspace with its member count and the role the caller holds in it. Only members of the workspace can read it.
+         */
         get: operations["getWorkspace"];
         put?: never;
         post?: never;
