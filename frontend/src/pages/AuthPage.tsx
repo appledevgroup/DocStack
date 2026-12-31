@@ -1,6 +1,7 @@
-import { EyeIcon, EyeOffIcon, LayersIcon } from "lucide-react";
+import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { type ChangeEvent, type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Logo from "../components/Logo";
 import { Button } from "../components/ui/button";
 import {
   Card,
@@ -84,10 +85,7 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
     <main className="grid min-h-dvh place-items-center px-4 py-8">
       <Card className="w-full max-w-md min-w-0">
         <CardHeader>
-          <div className="mb-3 flex items-center gap-2 font-display text-xl">
-            <LayersIcon className="text-primary" aria-hidden="true" />
-            DocStack
-          </div>
+          <Logo className="mb-3 text-xl" />
           <h1 className="font-display text-2xl">{title}</h1>
           <CardDescription>
             {registering

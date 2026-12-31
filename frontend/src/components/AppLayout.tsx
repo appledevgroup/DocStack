@@ -2,7 +2,6 @@ import {
   BookMarkedIcon,
   ChartLineIcon,
   HouseIcon,
-  LayersIcon,
   type LucideIcon,
   SettingsIcon,
   UsersIcon,
@@ -30,6 +29,7 @@ import { roleLabels } from "../data/team";
 import { useWorkspace } from "../data/WorkspaceContext";
 import Dropdown from "./Dropdown";
 import GlobalSearch from "./GlobalSearch";
+import Logo from "./Logo";
 import NotificationsMenu from "./NotificationsMenu";
 import Status from "./Status";
 
@@ -111,10 +111,7 @@ function AppSidebar() {
       <SidebarHeader>
         <div className="flex items-center gap-2">
           <SidebarTrigger aria-label="Close navigation" className="md:hidden" />
-          <div className="flex items-center gap-2 p-2">
-            <LayersIcon className="size-4" aria-hidden="true" />
-            <span className="font-display text-base">DocStack</span>
-          </div>
+          <Logo className="p-2" />
         </div>
         <Dropdown
           label="Switch workspace"
